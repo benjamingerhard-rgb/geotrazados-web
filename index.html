@@ -209,7 +209,7 @@ html body .cargar>.card{display:flex;align-items:center;justify-content:space-be
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
-<script src="base.js"></script>
+<script src="usuarios.js"></script><script src="base.js"></script>
 <script src="utm.js"></script>
 <script>
 {
@@ -304,7 +304,7 @@ const adjuntar=(i,t,c='')=>assets?`<label class="btn" ${c}>${t}<input type="file
 const TABS={ficha:'Ficha general',gestion:'Gestión',areas:'Áreas',plantas:'Plantas',planos:'Planos',visitas:'Visitas',calendario:'Calendario',pasos:'Siguientes pasos'};
 function ruta(){const h=location.hash.slice(1),m=h.match(/^([a-z0-9]+)(?:-([a-z]+))?$/);return m&&D.portafolios[m[1]]?[m[1],TABS[m[2]]?m[2]:'ficha']:[null]}
 function pinta(){
- const [p,tab]=ruta(),h0=location.hash,mp=h0.match(/^#planta-([a-z0-9]+)$/),guia=!!mp,pla=h0=='#plano',par=h0=='#parcelas',cli=h0=='#clientes',adm=h0=='#admin',lug=/^#(pointer|plantas|herbario|lugares|lugar-[a-z0-9]+)$/.test(h0),_c=document.body.classList.toggle('en-parcela',!!p),ini=!p&&!guia&&!pla&&!par&&!cli&&!adm&&!lug;aplicaEstilo();solo=!!p&&ver;if(solo)edit=false;$('nav').hidden=false;document.body.classList.toggle('inicio',ini);$('#plan').hidden=!pla;$('#vista').hidden=pla;
+ const [p,tab]=ruta(),h0=location.hash,mp=h0.match(/^#planta-([a-z0-9]+)$/),guia=!!mp,pla=h0=='#plano',par=h0=='#parcelas',cli=h0=='#clientes',adm=h0=='#admin',lug=/^#(pointer|plantas|herbario|lugares|lugar-[a-z0-9]+)$/.test(h0),_c=document.body.classList.toggle('en-parcela',!!p),ini=!p&&!guia&&!pla&&!par&&!cli&&!adm&&!lug;aplicaEstilo();solo=window.ACCESO?.rol=='cliente'||(!!p&&ver)||!!window.PERFIL?.soloLectura(p,tab);if(window.ACCESO?.rol=='cliente')ver=true;if(solo)edit=false;$('nav').hidden=false;document.body.classList.toggle('inicio',ini);$('#plan').hidden=!pla;$('#vista').hidden=pla;
  const av=falla?`<p class="err" style="margin-bottom:18px">${esc(falla)}</p>`:'';
  if(!p){
   $('#tabs').innerHTML=[['inicio','Inicio',ini],['clientes','Clientes',cli],['parcelas','Portafolios',par],['','Tools',guia||pla||adm||lug]].map(([k,n,c])=>k?`<a href="#${k}" ${c?'aria-current="page"':''}>${n}</a>`:`<button type="button" class="tl" popovertarget="tools" ${c?'aria-current="page"':''}>${n} <span aria-hidden="true">▾</span></button>`).join('');
@@ -688,7 +688,7 @@ window.NEGO={D,esc,hoy,arr,areasDe,visitasDe,parcelas,aviso,pinta,clp,fdate,llen
 /* Puente para gestion.js */
 window.GEST={D,marca,crea,esc,hoy,arr,areasDe,visitasDe,aviso,pinta,downloads:()=>downloads,listo:()=>!!listo.gestion,editar:()=>{ver=false;pinta()}};
 /* Puente para plano.js */
-const GEO=window.GEO={listo,fsrc:o=>fsrc(o),dueno:()=>dueno,D,crea,aviso,opP,esc,hoy,arr,okid,pinta,assets:()=>assets,downloads:()=>downloads,
+const GEO=window.GEO={listo,fsrc:o=>fsrc(o),dueno:()=>dueno||!!window.PERFIL?.puede('plantas'),D,crea,aviso,opP,esc,hoy,arr,okid,pinta,assets:()=>assets,downloads:()=>downloads,
  jspdf:async()=>{if(!window.jspdf)await carga('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');return window.jspdf.jsPDF},listo:()=>!!listo.planos};
 
 /* Fotos: coordenadas y fecha del EXIF, copia de 2400 px y miniatura */

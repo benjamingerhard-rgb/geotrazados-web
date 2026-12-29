@@ -3,7 +3,11 @@
 (()=>{
 const $=s=>document.querySelector(s);
 const sb=window.supabase.createClient(CONFIG.url,CONFIG.clave);
-let uid=null,listo;const sesionLista=new Promise(r=>listo=r);
+let uid=null,dueno=null,listo;window.SB=sb;
+const admin=()=>window.ACCESO.rol=='admin';
+/* los datos cuelgan del administrador; los lugares privados de Pointer, de cada persona */
+const de=c=>c.startsWith('data/users/'+uid+'/')?uid:dueno;
+const sesionLista=new Promise(r=>listo=r);
 const falla=e=>{if(e)throw {code:/quota|exceeded|too large/i.test(e.message)?'quota_exceeded':'invalid_argument',message:e.message}};
 
 /* ---- documentos ---- */
@@ -19,7 +23,8 @@ async function carga(c){
  cols[c]=m;emite(c);
 }
 const doc=p=>{const [c,id]=parte(p);return {
- async set(o){o=copia(o);const {error}=await sb.from('docs').upsert({owner:uid,col:c,id,data:o});falla(error);cols[c]?.set(id,o);emite(c)},
+ async set(o){o=copia(o);if(c=='plantas'&&!admin()&&!cols[c]?.has(id))o.autor=uid;
+  const {error}=await sb.from('docs').upsert({owner:de(c),col:c,id,data:o});falla(error);cols[c]?.set(id,o);emite(c)},
  async update(o){o=copia(o);const {error}=await sb.rpc('fundir',{p_col:c,p_id:id,p_data:o});falla(error);const v=cols[c]?.get(id);if(v){cols[c].set(id,{...v,...o});emite(c)}},
  async delete(){const {error}=await sb.from('docs').delete().eq('col',c).eq('id',id);falla(error);cols[c]?.delete(id);emite(c)}
 }};
@@ -31,11 +36,11 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&uid&&Date
 
 /* ---- fotos y adjuntos ---- */
 const assets={
- async upload(b,op={}){const id=crypto.randomUUID().replace(/-/g,'');const {error}=await sb.storage.from('archivos').upload(uid+'/'+id,b,{contentType:op.type||b.type||'application/octet-stream'});falla(error);return {id,sizeBytes:b.size}},
- async delete(id){const {error}=await sb.storage.from('archivos').remove([uid+'/'+id]);falla(error)}
+ async upload(b,op={}){const id=crypto.randomUUID().replace(/-/g,'');const {error}=await sb.storage.from('archivos').upload(dueno+'/'+id,b,{contentType:op.type||b.type||'application/octet-stream'});falla(error);return {id,sizeBytes:b.size}},
+ async delete(id){const {error}=await sb.storage.from('archivos').remove([dueno+'/'+id]);falla(error)}
 };
 const downloads={async save({filename,data}){const a=document.createElement('a');a.href=URL.createObjectURL(data instanceof Blob?data:new Blob([data]));a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}};
-const user={id:async()=>uid,isOwner:async()=>true};
+const user={id:async()=>uid,isOwner:async()=>admin()};
 /* correo: un script de Google (correo.gs) envía desde el Gmail del dueño */
 const correo={
  async callTool(_,__,a){const s=(await sb.auth.getSession()).data.session;let r;
@@ -94,7 +99,7 @@ const sample={
    if(b){const {titulo,url,...campos}=b;Object.assign(f,campos,{biblio:{titulo,url}})}}
   return f}
 };
-window.claude={use:async n=>{await sesionLista;const s={db,assets,downloads,user,mcp:CONFIG.correo?correo:null,sample:CONFIG.correo?sample:null}[n];if(!s)throw new Error('no disponible');return s}};
+window.claude={use:async n=>{await sesionLista;const s={db,assets,downloads,user,mcp:CONFIG.correo&&admin()?correo:null,sample:CONFIG.correo&&window.PERFIL.puede('plantas')?sample:null}[n];if(!s)throw new Error('no disponible');return s}};
 
 /* Ortofoto privada para el mapa */
 let orto=null;
@@ -152,13 +157,19 @@ cuenta.querySelector('label input').onchange=e=>{const f=e.target.files[0];e.tar
 
 /* ---- sesión ---- */
 const sw=navigator.serviceWorker;
-sw?.addEventListener('message',async e=>{if(e.data?.pide!='sesion')return;const s=(await sb.auth.getSession()).data.session;e.ports[0].postMessage(s?{url:CONFIG.url,clave:CONFIG.clave,token:s.access_token,uid:s.user.id}:null)});
+sw?.addEventListener('message',async e=>{if(e.data?.pide!='sesion')return;const s=(await sb.auth.getSession()).data.session;e.ports[0].postMessage(s?{url:CONFIG.url,clave:CONFIG.clave,token:s.access_token,uid:dueno||s.user.id}:null)});
 sw?.startMessages?.();
 const controlada=!sw?Promise.resolve():sw.register('sw.js').then(()=>sw.controller||new Promise(r=>{sw.addEventListener('controllerchange',r,{once:true});setTimeout(r,4000)})).catch(()=>{});
 async function sesion(s){
  puerta.hidden=!!s;cuenta.hidden=!s;
  if(!s){if(uid)location.reload();return}
- if(uid)return;uid=s.user.id;await controlada;listo();
+ if(uid)return;uid=s.user.id;
+ /* sin esquema3 en la base (función inexistente) todo sigue como antes: un solo dueño */
+ const {data,error}=await sb.rpc('mi_acceso');
+ if(error&&!/PGRST202|42883/.test(error.code)){uid=null;puerta.hidden=false;cuenta.hidden=true;return estado('No se pudo comprobar tu acceso. Revisa la conexión y recarga.')}
+ if(!error&&!data){puerta.hidden=false;cuenta.hidden=true;uid=null;await sb.auth.signOut();return setTimeout(()=>estado('Esta cuenta no tiene acceso asignado. Pídelo a GEOTRAZADOS.'),300)}
+ window.ACCESO=data||{rol:'admin'};dueno=window.ACCESO.owner||uid;window.PERFIL.aplica();
+ await controlada;listo();
 }
 sb.auth.getSession().then(r=>sesion(r.data.session));
 sb.auth.onAuthStateChange((_,s)=>setTimeout(()=>sesion(s),0));
