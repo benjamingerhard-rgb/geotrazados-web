@@ -345,7 +345,7 @@ function pinta(){
  $('#vista').innerHTML=av+h;$('#tabs [aria-current]')?.scrollIntoView({block:'nearest',inline:'nearest'});document.querySelectorAll('#vista textarea').forEach(alto);
 }
 function lista(v){const f=filtro.toLowerCase().trim();if(f)v=v.filter(x=>[fdate(x.fecha),...arr(x.areas),x.titulo,x.detalle,x.resp].join(' ').toLowerCase().includes(f));
- return v.length?v.map(x=>`<article class="visita"><div><div class="f">${esc(fdate(x.fecha))}</div><div class="peq mut">${esc([x.ini,x.fin].filter(Boolean).join(' a '))}${x.ini||x.fin?' hrs':''}</div></div><div><h3>${esc(x.titulo)}</h3><div class="chips">${arr(x.areas).map(a=>`<span class="chip">${esc(a)}</span>`).join('')}</div>${x.detalle?`<p>${esc(x.detalle)}</p>`:''}<p class="peq mut">Responsable: ${esc(x.resp||'por definir')}${x.n?` · ${esc(x.n)} trabajador${x.n==1?'':'es'}`:''}<br>Próxima visita: ${esc(fdate(x.prox)||'por definir')}</p>${arr(x.fotos).length?fotos('visitas/'+x.id,x.fotos):''}${btnAviso(x)}${solo?'':`<div class="fila" style="margin-top:12px"><button data-a="visita" data-id="${esc(x.id)}">Editar</button><button data-a="borrav" data-id="${esc(x.id)}">Eliminar</button></div>`}</div></article>`).join(''):`<p class="mut">${f?'Ninguna visita coincide con la búsqueda.':'Todavía no hay visitas. Registra la primera al terminar la jornada.'}</p>`}
+ return v.length?v.map(x=>`<article class="visita"><div><div class="f">${esc(fdate(x.fecha))}</div><div class="peq mut">${esc([x.ini,x.fin].filter(Boolean).join(' a '))}${x.ini||x.fin?' hrs':''}</div></div><div><h3>${esc(x.titulo)}</h3><div class="chips">${arr(x.areas).map(a=>`<span class="chip">${esc(a)}</span>`).join('')}</div>${x.detalle?`<p>${esc(x.detalle)}</p>`:''}<p class="peq mut">Responsable: ${esc(x.resp||'por definir')}${x.n?` · ${esc(x.n)} trabajador${x.n==1?'':'es'}`:''}<br>Próxima visita: ${esc(fdate(x.prox)||'por definir')}</p>${arr(x.fotos).length?fotos('visitas/'+x.id,x.fotos):''}<button data-a="informe" data-id="${esc(x.id)}" style="margin-top:12px">Informe PDF</button> ${btnAviso(x)}${solo?'':`<div class="fila" style="margin-top:12px"><button data-a="visita" data-id="${esc(x.id)}">Editar</button><button data-a="borrav" data-id="${esc(x.id)}">Eliminar</button></div>`}</div></article>`).join(''):`<p class="mut">${f?'Ninguna visita coincide con la búsqueda.':'Todavía no hay visitas. Registra la primera al terminar la jornada.'}</p>`}
 const alto=t=>{t.style.height='auto';t.style.height=t.scrollHeight+3+'px'};
 let ancho=innerWidth;addEventListener('resize',()=>{if(innerWidth!=ancho){ancho=innerWidth;document.querySelectorAll('textarea').forEach(alto)}});
 addEventListener('hashchange',()=>{pinta();scrollTo(0,0);const r=document.documentElement;r.classList.add('entra');setTimeout(()=>r.classList.remove('entra'),800)});
@@ -448,6 +448,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  if(a=='archivar'){o.archivado=true;marca(P,'archivado');location.hash='#parcelas';aviso('Portafolio archivado',()=>{D.portafolios[p].archivado=false;marca(P,'archivado');pinta()})}
  if(a=='restaurar'){D.portafolios[id].archivado=false;marca('portafolios/'+id,'archivado');pinta()}
  if(a=='eliminarp')confirma('¿Eliminar '+D.portafolios[id].nombre+'?','Se borran su ficha, áreas y visitas. Las plantas y los planos se conservan. No se puede deshacer.','Eliminar para siempre',async()=>{for(const c of ['visitas','areas','gestion'])for(const x of de(c,id))await borra(c+'/'+x.id);for(const x of plantasDe(id)){D.plantas[x.id].parcelas=arr(x.parcelas).filter(y=>y.p!=id);marca('plantas/'+x.id,'parcelas')}for(const x of planosDe(id)){D.planos[x.id].p='';marca('planos/'+x.id,'p')}await db.doc('privado/'+id).delete().catch(()=>{});await borra('portafolios/'+id);pinta()});
+ if(a=='informe')verInforme(id,b);
  if(a=='pdf'){b.disabled=true;const g=$('#dlg');g.innerHTML=`<form><h2>Vista previa del PDF</h2><div id="pv" class="pv" aria-live="polite"><p class="mut">Preparando el PDF…</p></div><div class="fila pie"><button type="button" data-a="cerrar">Cerrar</button><button type="button" class="pri" id="pv-d" disabled>Descargar PDF</button></div></form>`;g.showModal();const pv=$('#pv'),dl=$('#pv-d');
   try{const d=await hacePDF(p),bl=d.output('blob'),n=('Portafolio_'+o.nombre+'_'+o.sector).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w-]+/g,'_').replace(/_+$/,'')+'.pdf';
    dl.disabled=false;dl.onclick=async()=>{dl.disabled=true;try{await downloads.save({filename:n,data:bl});aviso('PDF listo')}catch(x){aviso(x?.code=='declined'?'Descarga cancelada':x?.code=='host_unavailable'?'Esta app no permite guardar archivos. Abre la página en el navegador.':'No se pudo descargar el PDF.')}dl.disabled=false};
@@ -463,6 +464,34 @@ document.addEventListener('click',e=>{const im=e.target.closest('#vista img');if
 /* Curvas de nivel, las mismas en pantalla y en la portada del PDF */
 function curvas(cx,cy,n,paso){const o=[];for(let i=0;i<n;i++){const l=[];for(let k=0;k<=72;k++){const t=k/72*2*Math.PI,r=(26+i*paso)*(1+.17*Math.sin(2*t+i*.06)+.1*Math.sin(3*t+1-i*.09)+.045*Math.sin(5*t+i*.13));l.push([cx+r*1.25*Math.cos(t),cy+r*Math.sin(t)])}o.push(l)}return o}
 $('#curvas').innerHTML=curvas(760,210,26,24).map(l=>`<path fill="none" stroke="#e8731f" stroke-opacity=".34" d="M${l.map(q=>q.map(z=>z.toFixed(1))).join('L')}Z"/>`).join('');
+
+/* Informe de una visita: PDF corto para el cliente */
+async function haceInforme(v){
+ if(!window.jspdf)await carga('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+ const o=D.portafolios[v.p]||{},d=new jspdf.jsPDF({unit:'pt',format:'a4',compress:true}),W=595.28,H=841.89,N='#1a1410',O='#e8731f',A='#f4e9db',M='#5b5148';
+ const buf=new Uint8Array(await (await fetch('titulos.ttf')).arrayBuffer());let bin='';buf.forEach(c=>bin+=String.fromCharCode(c));d.addFileToVFS('t.ttf',btoa(bin));d.addFont('t.ttf','T','normal');
+ const limpia=s=>String(s??'').replace(/[^\n\x20-\xff–—‘’“”•…€]/g,''),fte=(f,z)=>{d.setFont(f=='T'?'T':'helvetica',f=='b'?'bold':'normal');d.setFontSize(z)};
+ const tx=(s,x,y,z=10,f='h',c=N,op)=>{fte(f,z);d.setTextColor(c);d.text(typeof s=='string'?limpia(s):s,x,y,op)},parte=(s,w,z,f='h')=>{fte(f,z);return d.splitTextToSize(limpia(s),w)};
+ const logo=await imagen('logo.png','png',220),cab=()=>{d.setFillColor(N);d.rect(0,0,W,70,'F');d.setFillColor(O);d.rect(0,70,W,4,'F');d.addImage(logo.d,'PNG',42,17,36,36,'logo');tx('GEOTRAZADOS',90,33,11,'T','#fff');tx('Informe de visita',90,47,8.5,'h','#fff');tx(fdate(v.fecha),555,40,10,'b','#fff',{align:'right'})};
+ let y=108;cab();const cabe=h=>{if(y+h>790){d.addPage();cab();y=104}};
+ for(const l of parte(v.titulo||'Visita',515,19,'T')){tx(l,40,y,19,'T',O);y+=22}
+ tx([o.nombre,o.sector].filter(Boolean).join(' · '),40,y,10,'h',M);y+=16;
+ [['Fecha',fdate(v.fecha)],['Horario',v.ini||v.fin?[v.ini,v.fin].filter(Boolean).join(' a ')+' hrs':''],['Propietario',o.propietario],['Responsable',v.resp],['Trabajadores',v.n===''||v.n==null?'':String(v.n)],['Áreas trabajadas',arr(v.areas).join(', ')],['Próxima visita',v.prox?fdate(v.prox):'Por definir']]
+  .filter(f=>f[1]).forEach((f,i)=>{const l=parte(f[1],370,10,'b'),h=l.length*13+11;cabe(h+2);if(i%2==0){d.setFillColor(A);d.roundedRect(40,y,515,h,5,5,'F')}tx(f[0].toUpperCase(),52,y+16,8,'b',M);tx(l,172,y+16,10,'b');y+=h+2});
+ const sub=t=>{cabe(50);y+=18;tx(t.toUpperCase(),40,y,10.5,'T',O);y+=16};
+ if(v.detalle){sub('Detalle del trabajo');for(const l of parte(v.detalle,515,10)){cabe(14);tx(l,40,y,10);y+=14}}
+ const fs=arr(v.fotos).filter(f=>okid(f.id));
+ if(fs.length){sub('Registro fotográfico');for(let i=0;i<fs.length;i+=2){cabe(186);for(let j=0;j<2&&i+j<fs.length;j++){const f=fs[i+j],x=40+j*265;d.setDrawColor('#c9b9a5');d.roundedRect(x,y,250,170,7,7,'S');
+    try{const m=await imagen('/_blob/'+f.id,'jpeg',900),k=Math.min(242/m.w,162/m.h);d.addImage(m.d,'JPEG',x+(250-m.w*k)/2,y+(170-m.h*k)/2,m.w*k,m.h*k,f.id,'FAST')}catch(e){tx('Foto no disponible',x+125,y+88,9,'h',M,{align:'center'})}
+    if(f.pie)tx(parte(f.pie,245,8)[0],x+2,y+181,8,'h',M)}y+=192}}
+ const n=d.getNumberOfPages();for(let i=1;i<=n;i++){d.setPage(i);tx('GEOTRAZADOS · Del terreno a la solución.  ·  @geotrazados.chile',40,819,8,'h',M);tx(i+' de '+n,555,819,8,'h',M,{align:'right'})}
+ return d}
+async function verInforme(id,b){const v=D.visitas[id];if(!v)return;b.disabled=true;const g=$('#dlg');
+ g.innerHTML=`<form><h2>Informe de visita</h2><div id="pv" class="pv" aria-live="polite"><p class="mut">Preparando el PDF…</p></div><div class="fila pie"><button type="button" data-a="cerrar">Cerrar</button><button type="button" class="pri" id="pv-d" disabled>Descargar PDF</button></div></form>`;if(!g.open)g.showModal();const pv=$('#pv'),dl=$('#pv-d');
+ try{const bl=(await haceInforme(v)).output('blob'),n=('Informe_visita_'+(D.portafolios[v.p]?.nombre||'')+'_'+(v.fecha||'')).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w-]+/g,'_').replace(/_+$/,'')+'.pdf';
+  dl.disabled=false;dl.onclick=async()=>{dl.disabled=true;try{await downloads.save({filename:n,data:bl});aviso('PDF listo')}catch(x){aviso(x?.code=='declined'?'Descarga cancelada':'No se pudo descargar el PDF.')}dl.disabled=false};
+  try{await muestraPDF(bl,pv)}catch(x){if(pv.isConnected)pv.innerHTML='<p class="mut">No se pudo mostrar la vista previa. Igual puedes descargar el PDF.</p>'}}
+ catch(x){console.error(x);if(pv.isConnected)pv.innerHTML='<p class="err">No se pudo crear el PDF. Inténtalo otra vez.</p>'}b.disabled=false}
 
 /* PDF con el diseño del portafolio original */
 const carga=u=>new Promise((r,j)=>{const s=document.createElement('script');s.src=u;s.onload=r;s.onerror=j;document.head.append(s)});
