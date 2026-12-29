@@ -1,0 +1,93 @@
+/* Adaptador: ofrece a la app la misma interfaz que tenía en el artefacto
+   (claude.use db, assets, downloads, user), pero guardando en Supabase. */
+(()=>{
+const $=s=>document.querySelector(s);
+const sb=window.supabase.createClient(CONFIG.url,CONFIG.clave);
+let uid=null,listo;const sesionLista=new Promise(r=>listo=r);
+const falla=e=>{if(e)throw {code:/quota|exceeded|too large/i.test(e.message)?'quota_exceeded':'invalid_argument',message:e.message}};
+
+/* ---- documentos ---- */
+const cols={},oyentes={};
+const parte=p=>{const i=p.lastIndexOf('/');return [p.slice(0,i),p.slice(i+1)]};
+const copia=o=>JSON.parse(JSON.stringify(o));
+function emite(c){const m=cols[c];if(!m)return;const s={docs:[...m].map(([id,d])=>({id,exists:true,data:()=>copia(d)})),metadata:{fromCache:false}};(oyentes[c]||[]).forEach(o=>o.ok(s))}
+async function carga(c){
+ const m=new Map;
+ for(let i=0;;i+=1000){const {data,error}=await sb.from('docs').select('id,data').eq('col',c).order('id').range(i,i+999);
+  if(error){(oyentes[c]||[]).forEach(o=>o.no?.(error));return}
+  data.forEach(x=>m.set(x.id,x.data));if(data.length<1000)break}
+ cols[c]=m;emite(c);
+}
+const doc=p=>{const [c,id]=parte(p);return {
+ async set(o){o=copia(o);const {error}=await sb.from('docs').upsert({owner:uid,col:c,id,data:o});falla(error);cols[c]?.set(id,o);emite(c)},
+ async update(o){o=copia(o);const {error}=await sb.rpc('fundir',{p_col:c,p_id:id,p_data:o});falla(error);const v=cols[c]?.get(id);if(v){cols[c].set(id,{...v,...o});emite(c)}},
+ async delete(){const {error}=await sb.from('docs').delete().eq('col',c).eq('id',id);falla(error);cols[c]?.delete(id);emite(c)}
+}};
+const db={doc,collection:c=>({doc:id=>doc(c+'/'+(id||crypto.randomUUID().replace(/-/g,''))),
+ onSnapshot(ok,no){(oyentes[c]||=[]).push({ok,no});cols[c]?emite(c):carga(c);return ()=>{}}})};
+/* al volver a la pestaña se traen los cambios hechos en otro equipo */
+let ultima=Date.now();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&uid&&Date.now()-ultima>30000){ultima=Date.now();Object.keys(oyentes).forEach(carga)}});
+
+/* ---- fotos y adjuntos ---- */
+const assets={
+ async upload(b,op={}){const id=crypto.randomUUID().replace(/-/g,'');const {error}=await sb.storage.from('archivos').upload(uid+'/'+id,b,{contentType:op.type||b.type||'application/octet-stream'});falla(error);return {id,sizeBytes:b.size}},
+ async delete(id){const {error}=await sb.storage.from('archivos').remove([uid+'/'+id]);falla(error)}
+};
+const downloads={async save({filename,data}){const a=document.createElement('a');a.href=URL.createObjectURL(data instanceof Blob?data:new Blob([data]));a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}};
+const user={id:async()=>uid,isOwner:async()=>true};
+window.claude={use:async n=>{await sesionLista;const s={db,assets,downloads,user}[n];if(!s)throw new Error('no disponible');return s}};
+
+/* Ortofoto privada para el mapa */
+let orto=null;
+window.ORTO=()=>orto||=sesionLista.then(async()=>{
+ const b=sb.storage.from('orto'),m=await b.download(uid+'/orto.json');if(m.error)return null;
+ const i=await b.download(uid+'/orto.img');if(i.error)return null;
+ const c=JSON.parse(await m.data.text());if(![c.sur,c.oeste,c.norte,c.este].every(Number.isFinite))return null;
+ return {url:URL.createObjectURL(i.data),limites:[[c.sur,c.oeste],[c.norte,c.este]]}}).catch(()=>null);
+
+/* ---- entrada ---- */
+const puerta=document.createElement('div');puerta.id='puerta';
+puerta.innerHTML=`<style>#puerta{position:fixed;inset:0;z-index:99999;background:#f4e9db;color:#1a1410;display:flex;align-items:flex-start;justify-content:center;padding:12vh 20px 20px;font:16px/1.45 system-ui,Arial,sans-serif}#puerta[hidden]{display:none}#puerta form{display:grid;gap:10px;width:100%;max-width:380px}#puerta h1{margin:0;color:#1a1410;font-size:26px}#puerta input,#puerta button{font:inherit;padding:11px 13px;border-radius:10px;border:1px solid #bda98f;background:#fff;color:#1a1410}#puerta button{background:#e8731f;border-color:#e8731f;font-weight:bold;cursor:pointer}#cuenta{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:18px 16px 110px}#cuenta label{position:relative}#cuenta input{position:absolute;inset:0;opacity:0;cursor:pointer}#cuenta p{width:100%;text-align:center;margin:0}</style>
+<form><h1>GEOTRAZADOS</h1><p>Escribe tu correo y te llegará un enlace para entrar.</p><input type="email" required autocomplete="email" placeholder="tu@correo.cl" aria-label="Correo"><button>Enviarme el enlace</button><p role="status"></p></form>`;
+document.body.append(puerta);
+puerta.querySelector('form').onsubmit=async e=>{e.preventDefault();const p=puerta.querySelector('[role=status]');p.textContent='Enviando…';
+ const {error}=await sb.auth.signInWithOtp({email:puerta.querySelector('input').value.trim(),options:{emailRedirectTo:location.origin+location.pathname}});
+ p.textContent=error?'No se pudo enviar: '+error.message:'Revisa tu correo y abre el enlace en este mismo equipo.'};
+
+const cuenta=document.createElement('div');cuenta.id='cuenta';
+cuenta.innerHTML=`<label class="btn">Importar datos del artefacto<input type="file" accept=".json"></label><button type="button">Cerrar sesión</button><p class="peq" role="status"></p>`;
+document.body.append(cuenta);
+cuenta.querySelector('button').onclick=async()=>{await sb.auth.signOut();location.reload()};
+const dice=t=>cuenta.querySelector('[role=status]').textContent=t;
+
+/* Importa el archivo preparado desde el artefacto. No pisa lo que ya existe. */
+async function importa(f){
+ const d=JSON.parse(await f.text());if(d.tipo!='geotrazados'||!Array.isArray(d.docs))throw new Error('Ese archivo no es el de datos de GEOTRAZADOS.');
+ for(const [i,a] of d.archivos.entries()){dice(`Subiendo fotos ${i+1} de ${d.archivos.length}…`);
+  const b=await (await fetch(`data:${a.tipo};base64,${a.b64}`)).blob(),{error}=await sb.storage.from('archivos').upload(uid+'/'+a.id,b,{contentType:a.tipo});
+  if(error&&!/exist|duplicate/i.test(error.message))throw error}
+ dice('Guardando datos…');
+ const filas=d.docs.map(x=>({owner:uid,col:x.col,id:x.id,data:x.data}));
+ /* los lugares que ya estaban en la primera versión de Pointer */
+ const {data:pts,error:e1}=await sb.from('puntos').select('*');if(e1)throw e1;
+ const plantas=d.docs.filter(x=>x.col=='plantas').map(x=>x.data);
+ pts.filter(p=>!plantas.some(q=>Math.abs(q.lat-p.lat)<1e-4&&Math.abs(q.lon-p.lon)<1e-4)).forEach(p=>filas.push({owner:uid,col:`data/users/${uid}/geo/lugares`,id:'l'+p.id.replace(/-/g,''),data:{nombre:p.nombre,desc:p.nota,lat:p.lat,lon:p.lon,creado:p.creado}}));
+ const {error}=await sb.from('docs').upsert(filas,{onConflict:'owner,col,id',ignoreDuplicates:true});if(error)throw error;
+ dice('Datos importados. Actualizando…');setTimeout(()=>location.reload(),900);
+}
+cuenta.querySelector('input').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)importa(f).catch(x=>dice('No se pudo importar: '+x.message))};
+
+/* ---- sesión ---- */
+const sw=navigator.serviceWorker;
+sw?.addEventListener('message',async e=>{if(e.data?.pide!='sesion')return;const s=(await sb.auth.getSession()).data.session;e.ports[0].postMessage(s?{url:CONFIG.url,clave:CONFIG.clave,token:s.access_token,uid:s.user.id}:null)});
+sw?.startMessages?.();
+const controlada=!sw?Promise.resolve():sw.register('sw.js').then(()=>sw.controller||new Promise(r=>{sw.addEventListener('controllerchange',r,{once:true});setTimeout(r,4000)})).catch(()=>{});
+async function sesion(s){
+ puerta.hidden=!!s;cuenta.hidden=!s;
+ if(!s){if(uid)location.reload();return}
+ if(uid)return;uid=s.user.id;await controlada;listo();
+}
+sb.auth.getSession().then(r=>sesion(r.data.session));
+sb.auth.onAuthStateChange((_,s)=>setTimeout(()=>sesion(s),0));
+})();

@@ -1,180 +1,771 @@
-<!doctype html>
-<html lang="es">
+<!DOCTYPE html>
+<html lang="es-CL">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>GEOTRAZADOS</title>
+<link rel="icon" href="logo.png"><link rel="apple-touch-icon" href="logo.png">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<title>GEOTRAZADOS</title>
+<meta name="claude:search" content="Herramientas de terreno de GEOTRAZADOS en un solo lugar: portafolios de parcelas con áreas, visitas, calendario y PDF; Pointer, un registro de plantas y puntos de terreno con coordenadas UTM WGS84 sobre ortofoto de dron, que identifica plantas por foto y las ubica en un mapa; y plano georreferenciado que pone una foto aérea en una lámina A4 con grilla y coordenadas. Diseño negro, naranjo y arena con curvas de nivel. También: administrador de parcelas, bitácora de mantención, herbario, plano de ubicación.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
-*{box-sizing:border-box}
-body{margin:0;font:16px/1.45 system-ui,Arial,sans-serif;background:#f4e9db;color:#1a1410}
-header{background:#1a1410;color:#fff;padding:12px 16px;border-bottom:4px solid #e8731f;display:flex;gap:12px;align-items:center;justify-content:space-between}
-h1{margin:0;font-size:22px}header p{margin:0;color:#f08a3e;font-size:14px}
+@font-face{font-family:Titulos;src:url(titulos.ttf);font-display:swap}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#14100d);--ink:light-dark(#1a1410,#f6eee6);--mut:light-dark(#5b5148,#b9aca0);--arena:light-dark(#f4e9db,#2a211a);--caja:light-dark(#fff,#1d1713);--nar:#e8731f;--tit:light-dark(#c4540a,#f08a3e);--lin:light-dark(#d9c8b4,#4a3c30);--neg:#1a1410;--cab:light-dark(#f4e9db,#1a1410);--cabt:light-dark(#1a1410,#fff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Arial,Helvetica,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Titulos,"Arial Black",Arial,sans-serif;font-weight:400;line-height:1.1;margin:0;text-wrap:balance}
+h2{color:var(--tit);font-size:26px}h3{font-size:18px}p{margin:0}
+.w{max-width:1080px;margin:auto;padding-inline:max(16px,4vw)}
+button,.btn{font:bold 15px/1.2 Arial,sans-serif;min-height:44px;padding:10px 16px;border-radius:10px;border:1.5px solid var(--lin);background:transparent;color:inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button.pri{background:var(--nar);border-color:var(--nar);color:var(--neg)}button.x{border:0;width:44px;padding:0;font-size:22px;color:var(--mut)}button:disabled{opacity:.5}
+:focus-visible{outline:3px solid var(--nar);outline-offset:2px}
+input,textarea,select{font:16px/1.4 Arial,sans-serif;width:100%;min-height:44px;padding:10px 12px;border:1.5px solid var(--lin);border-radius:8px;background:var(--caja);color:var(--ink)}
+textarea{resize:none;overflow:hidden;display:block}::placeholder{color:var(--mut);opacity:.8}
+.fila{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.mut{color:var(--mut)}.peq{font-size:14px}
 [hidden]{display:none!important}
-#mapa{height:62vh;min-height:320px;background:#2b2520}
-main{max-width:760px;margin:0 auto;padding:14px 16px 40px;display:grid;gap:14px}
-button,input,select,textarea,.btn{font:inherit;border-radius:10px;border:1px solid #bda98f;padding:9px 13px;background:#fff;color:#1a1410;min-height:44px}
-button,.btn{cursor:pointer;font-weight:bold}button.pri{background:#e8731f;border-color:#e8731f}
-.fila{display:flex;flex-wrap:wrap;gap:8px}
-form{display:grid;gap:8px}
-ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-li{background:#fff;border-radius:12px;padding:10px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-li>button.ir{flex:1;min-width:180px;text-align:left;border:0;padding:0;font-weight:normal}
-li b{display:block}.utm{font-variant-numeric:tabular-nums;font-size:14px}
-.peq{font-size:14px;color:#5b5148;margin:0}
-#msg{font-weight:bold;margin:0;padding:8px 16px}#msg:empty{display:none}
-label.btn{position:relative}label.btn input{position:absolute;inset:0;opacity:0;cursor:pointer}
-.leaflet-tooltip{font-weight:bold}
+.pv{display:grid;gap:12px}.pv canvas{width:100%;height:auto;display:block;background:#fff;border:1px solid var(--lin);border-radius:4px}dialog:has(.pv){width:min(900px,calc(100vw - 20px))}
+.val{display:block;white-space:pre-wrap;overflow-wrap:anywhere;padding:4px 0}.modo{margin:0}.fila.acc{display:grid;grid-template-columns:repeat(var(--n),auto);width:max-content;max-width:100%}.acc>a.btn{grid-column:1/-1}@media(max-width:560px){.acc[style*="--n:3"]{grid-template-columns:auto auto;grid-auto-flow:dense}.acc[style*="--n:3"] .pri{grid-column:1/-1}}.pl-seg.modo span{min-height:44px;padding:10px 16px;font-size:15px;border-radius:10px;border-color:#8a7a6c}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<header><div><h1>GEOTRAZADOS</h1><p>Pointer · UTM WGS84</p></div><button type="button" id="salir" hidden>Salir</button></header>
-<p id="msg" role="status"></p>
-
-<main id="entrada" hidden>
-<h2>Entrar</h2>
-<p>Escribe tu correo y te llegará un enlace para entrar. No hay contraseña.</p>
-<form id="fe"><input id="correo" type="email" required autocomplete="email" aria-label="Correo" placeholder="tu@correo.cl"><button class="pri">Enviarme el enlace</button></form>
-</main>
-
-<div id="app" hidden>
-<div id="mapa" aria-label="Mapa satelital con tus puntos"></div>
-<main>
-<div class="fila">
-<select id="filtro" aria-label="Filtrar"><option value="">Todos los puntos</option><option value="planta">Plantas</option><option value="lugar">Lugares</option></select>
-<button type="button" id="ver">Ver todos</button>
-</div>
-<form id="f">
-<h2 id="ft">Nuevo punto</h2>
-<input id="nom" required maxlength="120" aria-label="Nombre" placeholder="Nombre">
-<select id="tipo" aria-label="Tipo"><option value="lugar">Lugar</option><option value="planta">Planta</option></select>
-<input id="utm" required aria-label="Coordenadas UTM WGS84" placeholder="19H 362180 E 6376950 N">
-<textarea id="nota" rows="2" maxlength="2000" aria-label="Nota" placeholder="Nota (opcional)"></textarea>
-<p class="peq">Toca el mapa para llenar las coordenadas.</p>
-<div class="fila"><button class="pri">Guardar punto</button><button type="button" id="canc" hidden>Cancelar edición</button></div>
-</form>
-<ul id="lista"></ul>
-<h2>Importar y exportar</h2>
-<div class="fila">
-<label class="btn">Importar KML<input type="file" id="kml" accept=".kml"></label>
-<button type="button" id="exp">Exportar KML</button>
-<label class="btn">Subir ortofoto<input type="file" id="orto" accept=".webp,.jpg,.jpeg,.png,.json" multiple></label>
-</div>
-<p class="peq">La ortofoto se sube con sus dos archivos: la imagen y el .json que indica dónde va. Queda privada.</p>
-</main>
-</div>
+<style>
+header{background:var(--cab);color:var(--cabt);position:relative;overflow:hidden;border-bottom:5px solid var(--nar)}
+#curvas{position:absolute;inset:0;width:100%;height:100%}
+header .w{position:relative;padding-block:18px 26px}
+.marca{display:flex;align-items:center;gap:12px;font-weight:bold;min-height:52px}.marca img{width:52px;height:52px}
+#guardado{margin-left:auto;font-size:14px;font-weight:normal;text-align:right}#guardado button{min-height:44px;color:inherit;margin-left:6px}
+header h1{font-size:clamp(36px,8vw,56px);margin-top:26px;overflow-wrap:anywhere}header h1+p{font:20px/1.2 Titulos,"Arial Black",sans-serif;color:var(--tit);margin:6px 0 10px}
+header .fila{margin-top:20px}header button{border-color:#8a7a6c}header button.pri{border-color:var(--nar)}
+.barra{height:8px;border-radius:4px;background:light-dark(#d9c8b4,#54463b);max-width:420px;margin-top:8px}.barra i{display:block;height:100%;border-radius:4px;background:var(--nar)}
+</style>
+<header><svg id="curvas" preserveAspectRatio="xMidYMid slice" viewBox="0 0 1000 420" aria-hidden="true"></svg>
+<div class="w"><div class="cabina"><a class="marca" href="#inicio" aria-label="GEOTRAZADOS, ir al inicio"><img src="logo.png" alt=""><span>GEOTRAZADOS</span></a><span id="guardado" role="status"></span></div><div id="cab"><h1>GEOTRAZADOS</h1></div></div></header>
+<style>
+nav{background:var(--arena);position:sticky;top:0;z-index:3}nav .nv{display:flex;align-items:center;gap:6px}#tabs{display:flex;overflow-x:auto;gap:4px;scrollbar-width:none;flex:1}#tema{flex:none;width:44px;padding:0;border:0}#tema svg{width:21px;height:21px}html.claro{color-scheme:light!important}html.oscuro{color-scheme:dark!important}
+nav a{flex:none;padding:13px 12px 10px;color:inherit;text-decoration:none;font-weight:bold;font-size:15px;border-bottom:4px solid transparent}nav a[aria-current]{border-color:var(--nar)}
+main{padding-block:28px 90px}section{margin-bottom:40px}.sec{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px}
+.card{background:var(--arena);border-radius:14px;padding:18px;color:inherit;text-decoration:none;display:block}.card .barra{background:var(--lin)}
+.inv{display:flex;gap:12px;align-items:center}.inv>div{flex:1}
+.ic{flex:none;width:46px;height:46px;border-radius:50%;background:var(--nar);display:grid;place-items:center;border:0;padding:0;min-height:0}.ic svg{width:21px;height:21px;fill:#fff}
+.dato{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:4px 14px;align-items:center;padding:7px 12px;border-radius:10px}.dato:nth-child(odd){background:var(--arena)}.dato.e{grid-template-columns:minmax(0,220px) minmax(0,1fr) 44px}
+.dato b{font-size:14px;color:var(--mut)}
+@media(max-width:560px){.dato{grid-template-columns:minmax(0,1fr)}.dato.e{grid-template-columns:minmax(0,1fr) 44px}.dato.e>:nth-child(2){grid-row:2;grid-column:1/3}}
+.tarea{display:flex;align-items:center;gap:6px;min-height:44px}.tarea label{display:flex;gap:12px;align-items:center;flex:1;padding:8px 0;cursor:pointer}input[type=checkbox]{flex:none;width:24px;height:24px;min-height:0;accent-color:var(--nar);margin:0}.tarea .ok{color:var(--mut);text-decoration:line-through}
+.nueva{display:flex;gap:8px;margin-top:8px}.nueva input{flex:1}
+details.area{border:1.5px solid var(--lin);border-radius:14px;margin-bottom:12px;background:var(--caja)}details.area>summary{display:flex;gap:14px;align-items:center;padding:14px;cursor:pointer;list-style:none}details.area>summary::-webkit-details-marker{display:none}summary>div{flex:1}summary::after{content:"+";font:26px/1 Arial;color:var(--tit);padding-inline:6px}details[open]>summary::after{content:"–"}
+.cuerpo{padding:4px 14px 18px}.cuerpo h4{font:bold 15px/1.3 Arial;color:var(--tit);margin:22px 0 8px}
+.fotos{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}.foto{position:relative}.foto img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;display:block;background:var(--arena)}.foto button{position:absolute;top:4px;right:4px;background:#1a1410cc;color:#fff;border-radius:50%}.foto input{margin-top:6px}
+label.btn{position:relative;margin-top:10px}label.btn input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.visita{display:grid;grid-template-columns:132px minmax(0,1fr);gap:6px 20px;padding:18px;border-radius:14px}.visita:nth-child(odd){background:var(--arena)}.visita .f{font:20px/1.2 Titulos,"Arial Black",sans-serif}.visita p{margin-top:6px;white-space:pre-wrap;overflow-wrap:anywhere}.visita .fotos{margin-top:12px}
+@media(max-width:560px){.visita{grid-template-columns:minmax(0,1fr)}}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.chip{border:1.5px solid var(--nar);border-radius:99px;padding:3px 11px;font-size:14px}
+.chips label{position:relative;cursor:pointer;padding:9px 14px;min-height:44px}.chips label input{position:absolute;inset:0;width:100%;height:100%;opacity:0}.chips label:has(:checked){background:var(--nar);color:var(--neg);font-weight:bold}.chips label:focus-within{outline:3px solid var(--nar);outline-offset:2px}
+.paso{display:flex;gap:14px;align-items:center;background:var(--arena);border-radius:14px;padding:14px;margin-bottom:10px}.paso>div{flex:1}.paso .ed{display:grid;gap:8px}.hecho h3,.hecho h3+p{opacity:.65}
+.paso.p{display:block}.paso.p>label{display:flex;gap:14px;align-items:center;cursor:pointer}.paso.p>label>div{flex:1}.adj{padding-left:38px}.arch{display:flex;gap:10px;align-items:center;margin-top:10px;background:var(--caja);border-radius:10px;padding:6px 6px 6px 10px}.arch img{width:48px;height:48px;object-fit:cover;border-radius:6px;flex:none}.arch>button:first-of-type{flex:1;border:0;justify-content:flex-start;text-align:left;padding:6px 0;overflow-wrap:anywhere;text-decoration:underline}.arch small{flex:none;color:var(--mut)}
+.ahora{outline:3px solid var(--nar)}.card textarea{margin-top:10px}
+dialog{border:0;border-radius:16px;padding:0;width:min(640px,calc(100vw - 20px));max-height:92dvh;background:var(--bg);color:var(--ink)}dialog::backdrop{background:#0009}dialog form{padding:20px;display:grid;gap:14px}dialog form>label,.dos label{display:grid;gap:5px;font-weight:bold;font-size:14px}.dos{display:grid;grid-template-columns:1fr 1fr;gap:12px}.err{color:light-dark(#b3261e,#ff9b91);font-weight:bold}
+.pie{position:sticky;bottom:0;background:var(--bg);padding-block:10px;justify-content:flex-end}
+.pla>a{display:grid;grid-template-columns:84px minmax(0,1fr);gap:14px;align-items:center;color:inherit;text-decoration:none}.pla img,.sinf{width:84px;height:84px;object-fit:cover;border-radius:12px;display:grid;place-items:center;background:var(--lin)}.sinf svg{width:32px;fill:var(--ink)}.cen{display:grid;grid-template-columns:120px minmax(0,1fr);gap:10px;margin:12px 0}.cen textarea{margin-top:4px}
+.mini img,.mini .sinf{width:52px;height:52px;border-radius:8px;object-fit:cover;display:grid;place-items:center;background:var(--lin)}.grande img{width:100%;max-height:60vh;object-fit:contain;border-radius:14px;display:block;background:var(--neg)}.grande .sinf{width:100%;height:200px}
+.ficha{display:grid;gap:28px}@media(min-width:820px){.ficha{grid-template-columns:minmax(0,340px) minmax(0,1fr);align-items:start}}.eti ul{margin:4px 0 12px;padding-left:20px}.eti p{margin-block:6px 12px}main a,dialog a{color:var(--tit)}main .card{color:inherit}main .pla a{color:inherit}
+#plano{width:100%;height:min(62vh,560px);border-radius:14px;display:block;touch-action:none;cursor:grab}.hist{display:grid;place-items:center;min-height:180px}.hist img{max-height:56vh;max-width:100%;border-radius:10px}
+.marca{color:inherit;text-decoration:none;flex:1}.marca:hover{text-decoration:underline}
+.cabina{display:flex;align-items:center;gap:12px}.inicio #cab{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(16px,4vw,40px);align-items:center}.inicio header .marca{visibility:hidden}.inicio header h1{margin-top:0;font-size:clamp(19px,6.1vw,60px)}.inicio .cabina{min-height:0;height:20px}.sello{width:clamp(104px,28vw,210px);aspect-ratio:1;border-radius:50%;background:url(logo_lamina.jpeg) 46.4% 49%/128%}
+.her{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px;align-items:center;background:var(--arena);border-radius:16px;padding:20px 18px;margin-bottom:14px;color:inherit;text-decoration:none}main a.her{color:inherit}.her .ic{width:58px;height:58px}.her .ic svg{width:27px;height:27px}.her h2{font-size:21px}.her p{margin-top:4px}.her b.go{font-size:26px;color:var(--tit)}
+.c4{grid-template-columns:repeat(auto-fill,minmax(min(100%,160px),1fr))}.num{display:block;font:34px/1.1 Titulos,"Arial Black",sans-serif;color:var(--tit);margin-bottom:4px}main a.paso{color:inherit;text-decoration:none}.tem p+p{margin-top:8px}
+.pre{display:flex;align-items:center;border:1.5px solid var(--lin);border-radius:8px;background:var(--caja);font:16px/1.4 Arial,sans-serif}.pre>span{padding-left:12px;color:var(--mut)}.pre input{border:0;background:transparent;padding-left:6px}.pre input:focus-visible{outline:0}.pre:focus-within{outline:3px solid var(--nar);outline-offset:2px}
+.invf{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;display:block;margin-bottom:12px;background:var(--lin)}.invm{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:8px;margin:-4px 0 12px}.invm .foto img{aspect-ratio:1;border-radius:8px}#vista img[src^="/_blob/"]{cursor:zoom-in}#vista a img{cursor:pointer}dialog:has(.ver){width:min(1100px,calc(100vw - 20px))}.ver img{width:100%;max-height:78dvh;object-fit:contain;border-radius:10px;display:block;background:var(--neg)}.ver .pie{align-items:center}.invg{display:grid;grid-template-columns:repeat(var(--c),minmax(0,1fr));gap:8px;margin-bottom:12px}img.portada{aspect-ratio:16/9;max-width:720px;margin-bottom:0}
+.cli .dos{grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}.cli label.c{display:grid;gap:5px;font-weight:bold;font-size:14px}
+.pt{flex:1;display:flex;flex-wrap:wrap;gap:2px 16px;justify-content:space-between}.pt>:first-child{flex:1 1 240px}.pv1{font-size:14px;color:var(--mut)}.pv1 b{font-size:16px;color:var(--ink)}.tarea:has(input:not(:checked)) .pt{opacity:.6}.tot{justify-content:space-between;border-top:1.5px solid var(--lin)}.tot>div{flex:1 1 200px}.tot .num{margin:0}
+.lam img{width:100%;border-radius:8px;display:block;background:#fff;margin-bottom:12px}
+#plan{padding-block:24px 90px}#plan .pl-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:22px}@media(min-width:900px){#plan .pl-grid{grid-template-columns:330px minmax(0,1fr);align-items:start}#plan .pl-panel{position:sticky;top:60px;max-height:calc(100vh - 70px);overflow:auto;padding-right:4px}}
+.pl-bar{background:var(--arena);border-radius:14px;padding:14px;margin-bottom:20px;display:grid;gap:10px}.pl-bar>label,#plan label.f{display:block;font-weight:bold;font-size:14px;margin:12px 0 4px}.pl-bar>label{margin:0}
+#plan .pl-panel details{border:1.5px solid var(--lin);border-radius:12px;padding:0 14px;margin-bottom:10px;background:var(--caja)}#plan .pl-panel details[open]{padding-bottom:14px}#plan .pl-panel summary{display:flex;justify-content:space-between;align-items:center;min-height:48px;font-weight:bold;cursor:pointer;list-style:none}#plan .pl-panel summary::-webkit-details-marker{display:none}
+#plan button.w1{width:100%;margin-top:10px}#plan button.on{background:var(--nar);color:var(--neg);border-color:var(--nar)}#plan .hint{font-size:14px;color:var(--mut);margin:6px 0 0}#plan .sub{font-weight:bold;margin:16px 0 0}
+.capture{position:relative;display:block;border:2px dashed var(--lin);border-radius:12px;padding:18px 14px;text-align:center;cursor:pointer}.capture strong,.capture span{display:block}.capture span{font-size:14px;color:var(--mut)}.capture input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.coord{display:flex;gap:8px}.coord input{flex:1}.pl-f2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.pl-f3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 8px}
+.pl-seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}.pl-seg label{position:relative}.pl-seg input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}.pl-seg span{display:grid;place-items:center;text-align:center;min-height:44px;padding:6px;border:1.5px solid var(--lin);border-radius:10px;font-weight:bold;font-size:14px}.pl-seg input:checked+span{background:var(--nar);border-color:var(--nar);color:var(--neg)}.pl-seg input:focus-visible+span{outline:3px solid var(--nar);outline-offset:2px}
+.pl-chk{display:flex;align-items:center;gap:12px;min-height:44px}.pl-hint{background:var(--arena);border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:14px}.pl-srcbox{border-radius:12px;overflow:hidden;background:var(--neg)}#plSrc,.pl-out{display:block;width:100%;height:auto}.pl-out{background:#fff;border:1px solid var(--lin);border-radius:4px}.pl-h2{margin:24px 0 10px}
+#aviso{position:fixed;z-index:9;left:50%;translate:-50% 0;bottom:max(18px,env(safe-area-inset-bottom));background:var(--neg);color:#fff;border:1px solid #8a7a6c;border-radius:12px;padding:8px 10px 8px 16px;display:flex;gap:12px;align-items:center;width:max-content;max-width:calc(100vw - 24px)}
+</style>
+<style>nav .tl{flex:none;min-height:0;padding:13px 12px 10px;border:0;border-bottom:4px solid transparent;border-radius:0;font:bold 15px/1.5 Arial,sans-serif}nav .tl[aria-current]{border-color:var(--nar)}#tools{position:fixed;inset:auto;margin:0;padding:6px;border:1.5px solid var(--lin);border-radius:12px;background:var(--caja);color:var(--ink);min-width:180px;box-shadow:0 8px 24px #0003}#tools:popover-open{display:grid}#tools a{padding:12px 14px;border-radius:8px;color:inherit;text-decoration:none;font-weight:bold}#tools a:hover,#tools a[aria-current]{background:var(--arena)}</style>
+<style>
+/* Estilo "Optimizado": se activa desde Administrador (clase est-opt) */
+html.est-opt{--bg:light-dark(#faf7f3,#120e0b);--arena:light-dark(#fff,#1e1813);--caja:light-dark(#fff,#1e1813);--lin:light-dark(#e6dacb,#3b2f25)}
+html.est-opt body{font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
+html.est-opt button,html.est-opt .btn,html.est-opt input,html.est-opt select,html.est-opt textarea{font-family:inherit}
+html.est-opt header{color-scheme:dark;--cab:#1a1410;--cabt:#fff;border-bottom-width:4px}
+html.est-opt header .w{padding-block:12px 18px}html.est-opt header h1{font-size:clamp(28px,6vw,44px);margin-top:14px}html.est-opt header h1+p{font-size:16px}html.est-opt header .fila{margin-top:14px}
+html.est-opt .inicio header h1,html.est-opt body.inicio header h1{margin-top:0;font-size:clamp(20px,6vw,48px)}html.est-opt .sello{width:clamp(84px,22vw,150px)}
+html.est-opt nav{background:var(--caja);border-bottom:1px solid var(--lin);box-shadow:0 4px 14px #1a14100f}
+html.est-opt nav a,html.est-opt nav .tl{margin-block:8px;padding:9px 14px;border:0;border-radius:99px;line-height:1.4}
+html.est-opt nav a[aria-current],html.est-opt nav .tl[aria-current]{background:var(--nar);color:var(--neg)}
+html.est-opt h2{font-size:22px}html.est-opt main h2::before{content:"";display:inline-block;width:5px;height:.85em;border-radius:3px;background:var(--nar);margin-right:10px;vertical-align:-.05em}
+html.est-opt .card h2::before,html.est-opt .paso h2::before,html.est-opt dialog h2::before{display:none}
+html.est-opt .card,html.est-opt .paso,html.est-opt details.area,html.est-opt .her,html.est-opt .gt{border:1px solid var(--lin);border-radius:16px;box-shadow:0 1px 2px #1a14100a,0 6px 18px #1a14100d}
+html.est-opt .gt{border-left:6px solid var(--lin)}html.est-opt .gt.mal{border-left-color:#c0392b}html.est-opt .gt.pronto{border-left-color:var(--nar)}html.est-opt .gt.bien{border-left-color:#4a6b3a}
+html.est-opt .gh button{background:var(--caja);border-color:var(--lin);border-radius:14px}html.est-opt .gh button[aria-pressed=true]{border-color:var(--nar);background:light-dark(#fdf0e4,#33241a)}
+html.est-opt a.card{transition:transform .15s,border-color .15s}html.est-opt a.card:hover{transform:translateY(-2px);border-color:var(--nar)}
+html.est-opt .ahora{outline:2px solid var(--nar)}
+html.est-opt .dato:nth-child(odd),html.est-opt .visita:nth-child(odd){box-shadow:inset 0 0 0 1px var(--lin)}
+html.est-opt button,html.est-opt .btn{border-radius:99px}html.est-opt .gh button{border-radius:14px}
+html.est-opt input,html.est-opt select,html.est-opt textarea{border-radius:10px}
+html.est-opt .num{font-size:30px}
+</style>
+<style>
+/* Estilo "Moderno" (clase est-mod) */
+html.est-mod{--bg:light-dark(#f6f2ee,#0e0b09);--arena:light-dark(#fff,#1a1512);--caja:light-dark(#fff,#1a1512);--lin:light-dark(#ebe1d6,#342a22);--som:0 1px 2px #1a14100d,0 10px 30px -12px #1a141033}
+html.est-mod body{font-family:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;background:radial-gradient(900px 500px at 100% 0,#e8731f14,transparent 70%),radial-gradient(700px 500px at 0 60%,#4a6b3a10,transparent 70%),var(--bg);background-attachment:fixed;min-height:100vh}
+html.est-mod button,html.est-mod .btn,html.est-mod input,html.est-mod select,html.est-mod textarea{font-family:inherit}
+/* Cabecera */
+html.est-mod header{color-scheme:dark;--cab:#15100c;--cabt:#fff;border:0;border-radius:0 0 32px 32px;background:radial-gradient(120% 140% at 90% 0,#e8731f66,transparent 55%),radial-gradient(90% 120% at 0 100%,#4a6b3a55,transparent 60%),#15100c}
+html.est-mod header .w{padding-block:16px 52px}
+html.est-mod #curvas{opacity:.75;animation:est-deriva 26s ease-in-out infinite alternate}@keyframes est-deriva{to{transform:scale(1.12) translate(-2%,2%)}}
+html.est-mod header h1{font-size:clamp(34px,8vw,64px);letter-spacing:-.02em;margin-top:22px}
+html.est-mod header h1+p{font:600 17px/1.3 "Segoe UI",system-ui,sans-serif;color:#ffb377}
+html.est-mod .inicio header h1,html.est-mod body.inicio header h1{margin-top:0;font-size:clamp(21px,6.4vw,62px)}
+html.est-mod .sello{width:clamp(96px,26vw,180px);box-shadow:0 0 0 6px #ffffff14,0 18px 50px -10px #e8731f99}
+html.est-mod .barra{height:10px;border-radius:99px;background:#ffffff1f}html.est-mod main .barra{background:var(--lin)}html.est-mod .barra i{border-radius:99px;background:linear-gradient(90deg,#f59a3c,#e8731f)}
+/* Barra flotante de vidrio */
+html.est-mod nav{background:none;border:0;margin-top:-30px;top:8px;padding-inline:10px}
+html.est-mod nav .nv{width:fit-content;max-width:100%;padding:6px;gap:4px;border-radius:99px;background:light-dark(#ffffffd9,#1a1512d9);backdrop-filter:blur(16px) saturate(1.6);-webkit-backdrop-filter:blur(16px) saturate(1.6);border:1px solid var(--lin);box-shadow:var(--som)}
+html.est-mod #tabs{min-width:0;flex:0 1 auto}
+html.est-mod nav a,html.est-mod nav .tl{border:0;border-radius:99px;padding:10px 16px;line-height:1.4;transition:background .2s,color .2s}
+html.est-mod nav a:hover,html.est-mod nav .tl:hover{background:#e8731f1f}
+html.est-mod nav a[aria-current],html.est-mod nav .tl[aria-current]{background:linear-gradient(135deg,#f59a3c,#e8731f);color:#1a1410;box-shadow:0 6px 16px -6px #e8731fcc}
+html.est-mod #tema{border-radius:99px;min-height:40px}
+html.est-mod #tools{border-radius:18px;padding:8px;box-shadow:var(--som)}
+/* Contenido */
+html.est-mod main{padding-top:34px}
+html.est-mod h2{color:var(--ink);font-size:clamp(21px,4.6vw,27px);letter-spacing:-.01em}
+html.est-mod .sec h2::after{content:"";display:block;width:34px;height:4px;margin-top:8px;border-radius:99px;background:linear-gradient(90deg,#e8731f,#f5b877)}
+html.est-mod .card,html.est-mod .paso,html.est-mod details.area,html.est-mod .her,html.est-mod .gt,html.est-mod .pl-bar{background:var(--caja);border:1px solid var(--lin);border-radius:22px;box-shadow:var(--som)}
+html.est-mod a.card,html.est-mod a.paso,html.est-mod .her,html.est-mod .gh button{transition:transform .2s,box-shadow .2s,border-color .2s}
+html.est-mod a.card:hover,html.est-mod a.paso:hover,html.est-mod .her:hover,html.est-mod .gh button:hover{transform:translateY(-3px);border-color:#e8731f;box-shadow:0 18px 36px -18px #e8731f99}
+html.est-mod .ahora{outline:0;border-color:#e8731f;background:linear-gradient(160deg,light-dark(#fff4ea,#2b1d12),var(--caja) 60%)}
+html.est-mod .cards.c4{grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr))}
+html.est-mod .cards.c4>.card{position:relative;overflow:hidden;min-height:132px}
+html.est-mod .cards.c4>.card::after{content:"";position:absolute;right:-34px;top:-34px;width:100px;height:100px;border-radius:50%;border:14px solid #e8731f1f}
+html.est-mod .cards.c4>.card:first-child{background:linear-gradient(135deg,#f59a3c,#e8731f 55%,#c4540a);border:0;color:#1a1410}
+html.est-mod .cards.c4>.card:first-child .num,html.est-mod .cards.c4>.card:first-child .mut{color:#1a1410}html.est-mod .cards.c4>.card:first-child::after{border-color:#fff4}
+html.est-mod .num{font-size:clamp(38px,9vw,52px);color:#e8731f}
+html.est-mod .invf{border-radius:16px}
+html.est-mod .chip{border-color:#e8731f66;background:#e8731f14}
+html.est-mod .dato{border-radius:14px}html.est-mod .dato:nth-child(odd),html.est-mod .visita:nth-child(odd){background:var(--caja);box-shadow:var(--som)}
+html.est-mod .gr{border-radius:14px}
+/* Gestión */
+html.est-mod .gh button{background:var(--caja);border:1px solid var(--lin);border-radius:18px;padding:14px;box-shadow:var(--som)}
+html.est-mod .gh button[aria-pressed=true]{background:linear-gradient(135deg,#f59a3c,#e8731f);border-color:transparent;color:#1a1410}html.est-mod .gh button[aria-pressed=true] small,html.est-mod .gh button[aria-pressed=true] .al{color:#1a1410}
+html.est-mod .gt{border-left:6px solid var(--lin)}html.est-mod .gt.mal{border-left-color:#c0392b}html.est-mod .gt.pronto{border-left-color:#e8731f}html.est-mod .gt.bien{border-left-color:#4a6b3a}
+/* Controles */
+html.est-mod button,html.est-mod .btn{border-radius:99px;transition:transform .15s,filter .15s}
+html.est-mod button:active,html.est-mod .btn:active{transform:scale(.97)}
+html.est-mod button.pri{background:linear-gradient(135deg,#f59a3c,#e8731f);border-color:transparent;box-shadow:0 10px 22px -10px #e8731f}
+html.est-mod button.pri:hover{filter:brightness(1.08)}
+html.est-mod .gh button{border-radius:18px}
+html.est-mod input,html.est-mod select,html.est-mod textarea{border-radius:14px}
+html.est-mod input:focus,html.est-mod select:focus,html.est-mod textarea:focus{border-color:#e8731f;box-shadow:0 0 0 4px #e8731f2e}
+html.est-mod dialog{border-radius:28px;box-shadow:0 30px 80px -20px #0008}html.est-mod dialog::backdrop{background:#0007;backdrop-filter:blur(6px)}
+html.est-mod.entra main>section{animation:est-sube .5s cubic-bezier(.2,.7,.2,1) both}html.est-mod.entra main>section:nth-child(2){animation-delay:.08s}html.est-mod.entra main>section:nth-child(n+3){animation-delay:.16s}
+@keyframes est-sube{from{opacity:0;transform:translateY(16px)}}
+/* Teléfono: menú principal abajo, como aplicación */
+@media(max-width:640px){
+ html.est-mod body:not(.en-parcela) nav{position:fixed;top:auto;bottom:max(10px,env(safe-area-inset-bottom));left:0;right:0;margin:0}
+ html.est-mod body:not(.en-parcela) nav .nv{width:100%;padding-inline:4px}
+ html.est-mod body:not(.en-parcela) #tabs{flex:1;justify-content:space-around;gap:0}
+ html.est-mod body:not(.en-parcela) nav :is(a,.tl){display:flex;flex-direction:column;align-items:center;gap:3px;margin:0;padding:7px 8px;font-size:11.5px;line-height:1.2;border-radius:20px}
+ html.est-mod body:not(.en-parcela) nav .tl span{display:none}
+ html.est-mod body:not(.en-parcela) nav :is(a,.tl)::before{content:"";width:21px;height:21px;background:currentColor;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
+ html.est-mod nav a[href="#inicio"]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3%2011l9-8%209%208M5%2010v10h5v-6h4v6h5V10'/%3E%3C/svg%3E")}html.est-mod nav a[href="#clientes"]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16%2020v-1a4%204%200%200%200-4-4H7a4%204%200%200%200-4%204v1M9.5%2011a3.5%203.5%200%201%200%200-7%203.5%203.5%200%200%200%200%207M17%204.3a3.5%203.5%200%200%201%200%206.4M21%2020v-1a4%204%200%200%200-3-3.8'/%3E%3C/svg%3E")}html.est-mod nav a[href="#parcelas"]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9%204L3%206v14l6-2%206%202%206-2V4l-6%202-6-2zM9%204v14M15%206v14'/%3E%3C/svg%3E")}html.est-mod nav .tl{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4%204h6v6H4zM14%204h6v6h-6zM4%2014h6v6H4zM14%2014h6v6h-6z'/%3E%3C/svg%3E")}
+ html.est-mod body:not(.en-parcela) main,html.est-mod body:not(.en-parcela) #plan{padding-bottom:120px}
+ html.est-mod body:not(.en-parcela) header .w{padding-bottom:26px}
+ html.est-mod body:not(.en-parcela) main{padding-top:24px}
+ html.est-mod body:not(.en-parcela) #aviso{bottom:96px}
+}
+</style>
+<style>
+/* Inicio: resumen compacto y carga de visitas */
+html body section.res .cards.c4{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;max-width:640px}
+html body section.res .cards.c4>.card.card{min-height:0;padding:10px;border-radius:14px}
+html body section.res .cards.c4>.card.card::after{width:44px;height:44px;right:-18px;top:-18px;border-width:7px}
+html body section.res .num{font-size:26px;margin:0}
+section.res .card b{display:block;font-size:12px;line-height:1.25;overflow-wrap:anywhere}
+section.res .card p{font-size:11px;line-height:1.25;margin-top:2px}
+@media(max-width:520px){section.res .card p{display:none}section.res .card b{font-size:11px}html body section.res .cards.c4{gap:6px}html body section.res .cards.c4>.card.card{padding:8px}}
+.cargar{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:10px}
+html body .cargar>.card{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px}
+.cargar a{color:inherit;text-decoration:none;min-width:0}.cargar a b,.cargar a span{display:block}.cargar button{flex:none}
+</style>
+<div id="tools" popover aria-label="Tools"><a href="#pointer">Pointer</a><a href="#plano">Plano</a><a href="#admin" hidden>Administrador</a></div>
+<nav hidden aria-label="Secciones"><div class="w nv"><div id="tabs"></div><button type="button" id="tema"></button></div></nav>
+<main class="w" id="vista"><p class="mut">Cargando…</p></main>
+<section class="w" id="plan" aria-label="Plano georreferenciado" hidden></section>
+<dialog id="dlg"></dialog>
+<div id="aviso" role="status" hidden></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="utm.js"></script>
 <script src="config.js"></script>
+<script src="base.js"></script>
+<script src="utm.js"></script>
 <script>
-const $=s=>document.querySelector(s);
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const aviso=t=>$('#msg').textContent=t||'';
-let db,uid=null,puntos=[],mapa,capa,ortoCapa=null,editando=null;
+{
+/* Iconos: Font Awesome Free 5.15 (CC BY 4.0) */
+const ICO={"home":[576,"M280.37 148.26L96 300.11V464a16 16 0 0 0 16 16l112.06-.29a16 16 0 0 0 15.92-16V368a16 16 0 0 1 16-16h64a16 16 0 0 1 16 16v95.64a16 16 0 0 0 16 16.05L464 480a16 16 0 0 0 16-16V300L295.67 148.26a12.19 12.19 0 0 0-15.3 0zM571.6 251.47L488 182.56V44.05a12 12 0 0 0-12-12h-56a12 12 0 0 0-12 12v72.61L318.47 43a48 48 0 0 0-61 0L4.34 251.47a12 12 0 0 0-1.6 16.9l25.5 31A12 12 0 0 0 45.15 301l235.22-193.74a12.19 12.19 0 0 1 15.3 0L530.9 301a12 12 0 0 0 16.9-1.6l25.5-31a12 12 0 0 0-1.7-16.93z"],"box":[512,"M509.5 184.6L458.9 32.8C452.4 13.2 434.1 0 413.4 0H272v192h238.7c-.4-2.5-.4-5-1.2-7.4zM240 0H98.6c-20.7 0-39 13.2-45.5 32.8L2.5 184.6c-.8 2.4-.8 4.9-1.2 7.4H240V0zM0 224v240c0 26.5 21.5 48 48 48h416c26.5 0 48-21.5 48-48V224H0z"],"tint":[352,"M205.22 22.09c-7.94-28.78-49.44-30.12-58.44 0C100.01 179.85 0 222.72 0 333.91 0 432.35 78.72 512 176 512s176-79.65 176-178.09c0-111.75-99.79-153.34-146.78-311.82zM176 448c-61.75 0-112-50.25-112-112 0-8.84 7.16-16 16-16s16 7.16 16 16c0 44.11 35.89 80 80 80 8.84 0 16 7.16 16 16s-7.16 16-16 16z"],"fire":[384,"M216 23.86c0-23.8-30.65-32.77-44.15-13.04C48 191.85 224 200 224 288c0 35.63-29.11 64.46-64.85 63.99-35.17-.45-63.15-29.77-63.15-64.94v-85.51c0-21.7-26.47-32.23-41.43-16.5C27.8 213.16 0 261.33 0 320c0 105.87 86.13 192 192 192s192-86.13 192-192c0-170.29-168-193-168-296.14z"],"umbrella-beach":[640,"M115.38 136.9l102.11 37.18c35.19-81.54 86.21-144.29 139-173.7-95.88-4.89-188.78 36.96-248.53 111.8-6.69 8.4-2.66 21.05 7.42 24.72zm132.25 48.16l238.48 86.83c35.76-121.38 18.7-231.66-42.63-253.98-7.4-2.7-15.13-4-23.09-4-58.02.01-128.27 69.17-172.76 171.15zM521.48 60.5c6.22 16.3 10.83 34.6 13.2 55.19 5.74 49.89-1.42 108.23-18.95 166.98l102.62 37.36c10.09 3.67 21.31-3.43 21.57-14.17 2.32-95.69-41.91-187.44-118.44-245.36zM560 447.98H321.06L386 269.5l-60.14-21.9-72.9 200.37H16c-8.84 0-16 7.16-16 16.01v32.01C0 504.83 7.16 512 16 512h544c8.84 0 16-7.17 16-16.01v-32.01c0-8.84-7.16-16-16-16z"],"swimmer":[640,"M189.61 310.58c3.54 3.26 15.27 9.42 34.39 9.42s30.86-6.16 34.39-9.42c16.02-14.77 34.5-22.58 53.46-22.58h16.3c18.96 0 37.45 7.81 53.46 22.58 3.54 3.26 15.27 9.42 34.39 9.42s30.86-6.16 34.39-9.42c14.86-13.71 31.88-21.12 49.39-22.16l-112.84-80.6 18-12.86c3.64-2.58 8.28-3.52 12.62-2.61l100.35 21.53c25.91 5.53 51.44-10.97 57-36.88 5.55-25.92-10.95-51.44-36.88-57L437.68 98.47c-30.73-6.58-63.02.12-88.56 18.38l-80.02 57.17c-10.38 7.39-19.36 16.44-26.72 26.94L173.75 299c5.47 3.23 10.82 6.93 15.86 11.58zM624 352h-16c-26.04 0-45.8-8.42-56.09-17.9-8.9-8.21-19.66-14.1-31.77-14.1h-16.3c-12.11 0-22.87 5.89-31.77 14.1C461.8 343.58 442.04 352 416 352s-45.8-8.42-56.09-17.9c-8.9-8.21-19.66-14.1-31.77-14.1h-16.3c-12.11 0-22.87 5.89-31.77 14.1C269.8 343.58 250.04 352 224 352s-45.8-8.42-56.09-17.9c-8.9-8.21-19.66-14.1-31.77-14.1h-16.3c-12.11 0-22.87 5.89-31.77 14.1C77.8 343.58 58.04 352 32 352H16c-8.84 0-16 7.16-16 16v32c0 8.84 7.16 16 16 16h16c38.62 0 72.72-12.19 96-31.84 23.28 19.66 57.38 31.84 96 31.84s72.72-12.19 96-31.84c23.28 19.66 57.38 31.84 96 31.84s72.72-12.19 96-31.84c23.28 19.66 57.38 31.84 96 31.84h16c8.84 0 16-7.16 16-16v-32c0-8.84-7.16-16-16-16zm-512-96c44.18 0 80-35.82 80-80s-35.82-80-80-80-80 35.82-80 80 35.82 80 80 80z"],"tree":[384,"M378.31 378.49L298.42 288h30.63c9.01 0 16.98-5 20.78-13.06 3.8-8.04 2.55-17.26-3.28-24.05L268.42 160h28.89c9.1 0 17.3-5.35 20.86-13.61 3.52-8.13 1.86-17.59-4.24-24.08L203.66 4.83c-6.03-6.45-17.28-6.45-23.32 0L70.06 122.31c-6.1 6.49-7.75 15.95-4.24 24.08C69.38 154.65 77.59 160 86.69 160h28.89l-78.14 90.91c-5.81 6.78-7.06 15.99-3.27 24.04C37.97 283 45.93 288 54.95 288h30.63L5.69 378.49c-6 6.79-7.36 16.09-3.56 24.26 3.75 8.05 12 13.25 21.01 13.25H160v24.45l-30.29 48.4c-5.32 10.64 2.42 23.16 14.31 23.16h95.96c11.89 0 19.63-12.52 14.31-23.16L224 440.45V416h136.86c9.01 0 17.26-5.2 21.01-13.25 3.8-8.17 2.44-17.47-3.56-24.26z"],"seedling":[512,"M64 96H0c0 123.7 100.3 224 224 224v144c0 8.8 7.2 16 16 16h32c8.8 0 16-7.2 16-16V320C288 196.3 187.7 96 64 96zm384-64c-84.2 0-157.4 46.5-195.7 115.2 27.7 30.2 48.2 66.9 59 107.6C424 243.1 512 147.9 512 32h-64z"],"water":[576,"M562.1 383.9c-21.5-2.4-42.1-10.5-57.9-22.9-14.1-11.1-34.2-11.3-48.2 0-37.9 30.4-107.2 30.4-145.7-1.5-13.5-11.2-33-9.1-46.7 1.8-38 30.1-106.9 30-145.2-1.7-13.5-11.2-33.3-8.9-47.1 2-15.5 12.2-36 20.1-57.7 22.4-7.9.8-13.6 7.8-13.6 15.7v32.2c0 9.1 7.6 16.8 16.7 16 28.8-2.5 56.1-11.4 79.4-25.9 56.5 34.6 137 34.1 192 0 56.5 34.6 137 34.1 192 0 23.3 14.2 50.9 23.3 79.1 25.8 9.1.8 16.7-6.9 16.7-16v-31.6c.1-8-5.7-15.4-13.8-16.3zm0-144c-21.5-2.4-42.1-10.5-57.9-22.9-14.1-11.1-34.2-11.3-48.2 0-37.9 30.4-107.2 30.4-145.7-1.5-13.5-11.2-33-9.1-46.7 1.8-38 30.1-106.9 30-145.2-1.7-13.5-11.2-33.3-8.9-47.1 2-15.5 12.2-36 20.1-57.7 22.4-7.9.8-13.6 7.8-13.6 15.7v32.2c0 9.1 7.6 16.8 16.7 16 28.8-2.5 56.1-11.4 79.4-25.9 56.5 34.6 137 34.1 192 0 56.5 34.6 137 34.1 192 0 23.3 14.2 50.9 23.3 79.1 25.8 9.1.8 16.7-6.9 16.7-16v-31.6c.1-8-5.7-15.4-13.8-16.3zm0-144C540.6 93.4 520 85.4 504.2 73 490.1 61.9 470 61.7 456 73c-37.9 30.4-107.2 30.4-145.7-1.5-13.5-11.2-33-9.1-46.7 1.8-38 30.1-106.9 30-145.2-1.7-13.5-11.2-33.3-8.9-47.1 2-15.5 12.2-36 20.1-57.7 22.4-7.9.8-13.6 7.8-13.6 15.7v32.2c0 9.1 7.6 16.8 16.7 16 28.8-2.5 56.1-11.4 79.4-25.9 56.5 34.6 137 34.1 192 0 56.5 34.6 137 34.1 192 0 23.3 14.2 50.9 23.3 79.1 25.8 9.1.8 16.7-6.9 16.7-16v-31.6c.1-8-5.7-15.4-13.8-16.3z"],"bolt":[320,"M296 160H180.6l42.6-129.8C227.2 15 215.7 0 200 0H56C44 0 33.8 8.9 32.2 20.8l-32 240C-1.7 275.2 9.5 288 24 288h118.7L96.6 482.5c-3.6 15.2 8 29.5 23.3 29.5 8.4 0 16.4-4.4 20.8-12l176-304c9.3-15.9-2.2-36-20.7-36z"],"tools":[512,"M501.1 395.7L384 278.6c-23.1-23.1-57.6-27.6-85.4-13.9L192 158.1V96L64 0 0 64l96 128h62.1l106.6 106.6c-13.6 27.8-9.2 62.3 13.9 85.4l117.1 117.1c14.6 14.6 38.2 14.6 52.7 0l52.7-52.7c14.5-14.6 14.5-38.2 0-52.7zM331.7 225c28.3 0 54.9 11 74.9 31l19.4 19.4c15.8-6.9 30.8-16.5 43.8-29.5 37.1-37.1 49.7-89.3 37.9-136.7-2.2-9-13.5-12.1-20.1-5.5l-74.4 74.4-67.9-11.3L334 98.9l74.4-74.4c6.6-6.6 3.4-17.9-5.7-20.2-47.4-11.7-99.6.9-136.6 37.9-28.5 28.5-41.9 66.1-41.2 103.6l82.1 82.1c8.1-1.9 16.5-2.9 24.7-2.9zm-103.9 82l-56.7-56.7L18.7 402.8c-25 25-25 65.5 0 90.5s65.5 25 90.5 0l123.6-123.6c-7.6-19.9-9.9-41.6-5-62.7zM64 472c-13.2 0-24-10.8-24-24 0-13.3 10.7-24 24-24s24 10.7 24 24c0 13.2-10.7 24-24 24z"],"road":[576,"M573.19 402.67l-139.79-320C428.43 71.29 417.6 64 405.68 64h-97.59l2.45 23.16c.5 4.72-3.21 8.84-7.96 8.84h-29.16c-4.75 0-8.46-4.12-7.96-8.84L267.91 64h-97.59c-11.93 0-22.76 7.29-27.73 18.67L2.8 402.67C-6.45 423.86 8.31 448 30.54 448h196.84l10.31-97.68c.86-8.14 7.72-14.32 15.91-14.32h68.8c8.19 0 15.05 6.18 15.91 14.32L348.62 448h196.84c22.23 0 36.99-24.14 27.73-45.33zM260.4 135.16a8 8 0 0 1 7.96-7.16h39.29c4.09 0 7.53 3.09 7.96 7.16l4.6 43.58c.75 7.09-4.81 13.26-11.93 13.26h-40.54c-7.13 0-12.68-6.17-11.93-13.26l4.59-43.58zM315.64 304h-55.29c-9.5 0-16.91-8.23-15.91-17.68l5.07-48c.86-8.14 7.72-14.32 15.91-14.32h45.15c8.19 0 15.05 6.18 15.91 14.32l5.07 48c1 9.45-6.41 17.68-15.91 17.68z"],"car":[512,"M499.99 176h-59.87l-16.64-41.6C406.38 91.63 365.57 64 319.5 64h-127c-46.06 0-86.88 27.63-103.99 70.4L71.87 176H12.01C4.2 176-1.53 183.34.37 190.91l6 24C7.7 220.25 12.5 224 18.01 224h20.07C24.65 235.73 16 252.78 16 272v48c0 16.12 6.16 30.67 16 41.93V416c0 17.67 14.33 32 32 32h32c17.67 0 32-14.33 32-32v-32h256v32c0 17.67 14.33 32 32 32h32c17.67 0 32-14.33 32-32v-54.07c9.84-11.25 16-25.8 16-41.93v-48c0-19.22-8.65-36.27-22.07-48H494c5.51 0 10.31-3.75 11.64-9.09l6-24c1.89-7.57-3.84-14.91-11.65-14.91zm-352.06-17.83c7.29-18.22 24.94-30.17 44.57-30.17h127c19.63 0 37.28 11.95 44.57 30.17L384 208H128l19.93-49.83zM96 319.8c-19.2 0-32-12.76-32-31.9S76.8 256 96 256s48 28.71 48 47.85-28.8 15.95-48 15.95zm320 0c-19.2 0-48 3.19-48-15.95S396.8 256 416 256s32 12.76 32 31.9-12.8 31.9-32 31.9z"],"warehouse":[640,"M504 352H136.4c-4.4 0-8 3.6-8 8l-.1 48c0 4.4 3.6 8 8 8H504c4.4 0 8-3.6 8-8v-48c0-4.4-3.6-8-8-8zm0 96H136.1c-4.4 0-8 3.6-8 8l-.1 48c0 4.4 3.6 8 8 8h368c4.4 0 8-3.6 8-8v-48c0-4.4-3.6-8-8-8zm0-192H136.6c-4.4 0-8 3.6-8 8l-.1 48c0 4.4 3.6 8 8 8H504c4.4 0 8-3.6 8-8v-48c0-4.4-3.6-8-8-8zm106.5-139L338.4 3.7a48.15 48.15 0 0 0-36.9 0L29.5 117C11.7 124.5 0 141.9 0 161.3V504c0 4.4 3.6 8 8 8h80c4.4 0 8-3.6 8-8V256c0-17.6 14.6-32 32.6-32h382.8c18 0 32.6 14.4 32.6 32v248c0 4.4 3.6 8 8 8h80c4.4 0 8-3.6 8-8V161.3c0-19.4-11.7-36.8-29.5-44.3z"],"map-marker-alt":[384,"M172.268 501.67C26.97 291.031 0 269.413 0 192 0 85.961 85.961 0 192 0s192 85.961 192 192c0 77.413-26.97 99.031-172.268 309.67-9.535 13.774-29.93 13.773-39.464 0zM192 272c44.183 0 80-35.817 80-80s-35.817-80-80-80-80 35.817-80 80 35.817 80 80 80z"],"paw":[512,"M256 224c-79.41 0-192 122.76-192 200.25 0 34.9 26.81 55.75 71.74 55.75 48.84 0 81.09-25.08 120.26-25.08 39.51 0 71.85 25.08 120.26 25.08 44.93 0 71.74-20.85 71.74-55.75C448 346.76 335.41 224 256 224zm-147.28-12.61c-10.4-34.65-42.44-57.09-71.56-50.13-29.12 6.96-44.29 40.69-33.89 75.34 10.4 34.65 42.44 57.09 71.56 50.13 29.12-6.96 44.29-40.69 33.89-75.34zm84.72-20.78c30.94-8.14 46.42-49.94 34.58-93.36s-46.52-72.01-77.46-63.87-46.42 49.94-34.58 93.36c11.84 43.42 46.53 72.02 77.46 63.87zm281.39-29.34c-29.12-6.96-61.15 15.48-71.56 50.13-10.4 34.65 4.77 68.38 33.89 75.34 29.12 6.96 61.15-15.48 71.56-50.13 10.4-34.65-4.77-68.38-33.89-75.34zm-156.27 29.34c30.94 8.14 65.62-20.45 77.46-63.87 11.84-43.42-3.64-85.21-34.58-93.36s-65.62 20.45-77.46 63.87c-11.84 43.42 3.64 85.22 34.58 93.36z"],"door-open":[640,"M624 448h-80V113.45C544 86.19 522.47 64 496 64H384v64h96v384h144c8.84 0 16-7.16 16-16v-32c0-8.84-7.16-16-16-16zM312.24 1.01l-192 49.74C105.99 54.44 96 67.7 96 82.92V448H16c-8.84 0-16 7.16-16 16v32c0 8.84 7.16 16 16 16h336V33.18c0-21.58-19.56-37.41-39.76-32.17zM264 288c-13.25 0-24-14.33-24-32s10.75-32 24-32 24 14.33 24 32-10.75 32-24 32z"],"horse":[576,"M575.92 76.6c-.01-8.13-3.02-15.87-8.58-21.8-3.78-4.03-8.58-9.12-13.69-14.5 11.06-6.84 19.5-17.49 22.18-30.66C576.85 4.68 572.96 0 567.9 0H447.92c-70.69 0-128 57.31-128 128H160c-28.84 0-54.4 12.98-72 33.11V160c-48.53 0-88 39.47-88 88v56c0 8.84 7.16 16 16 16h16c8.84 0 16-7.16 16-16v-56c0-13.22 6.87-24.39 16.78-31.68-.21 2.58-.78 5.05-.78 7.68 0 27.64 11.84 52.36 30.54 69.88l-25.72 68.6a63.945 63.945 0 0 0-2.16 37.99l24.85 99.41A15.982 15.982 0 0 0 107.02 512h65.96c10.41 0 18.05-9.78 15.52-19.88l-26.31-105.26 23.84-63.59L320 345.6V496c0 8.84 7.16 16 16 16h64c8.84 0 16-7.16 16-16V318.22c19.74-20.19 32-47.75 32-78.22 0-.22-.07-.42-.08-.64V136.89l16 7.11 18.9 37.7c7.45 14.87 25.05 21.55 40.49 15.37l32.55-13.02a31.997 31.997 0 0 0 20.12-29.74l-.06-77.71zm-64 19.4c-8.84 0-16-7.16-16-16s7.16-16 16-16 16 7.16 16 16-7.16 16-16 16z"]};
+const NOMICO={home:'Casa','door-open':'Portón',box:'Bodega',warehouse:'Galpón',tint:'Riego',water:'Agua',swimmer:'Piscina',fire:'Gas','umbrella-beach':'Quincho',tree:'Árbol',seedling:'Planta',bolt:'Energía',tools:'Herramientas',road:'Camino',car:'Vehículo','map-marker-alt':'Punto',paw:'Animales',horse:'Caballos'};
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const ic=n=>{const i=ICO[n]||ICO['map-marker-alt'];return `<svg viewBox="0 0 ${i[0]} 512" aria-hidden="true"><path d="${i[1]}"/></svg>`};
+const nid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const copia=o=>JSON.parse(JSON.stringify(o));
+const canon=o=>Array.isArray(o)?'['+o.map(canon)+']':o&&typeof o=='object'?'{'+Object.keys(o).sort().map(k=>k+':'+canon(o[k]))+'}':JSON.stringify(o);
+const lleno=v=>!!String(v??'').trim()&&!/^por (completar|confirmar|definir)/i.test(String(v).trim());
+const fdate=s=>s?s.split('-').reverse().join('-'):'';
+const hoy=()=>{const d=new Date();return [d.getFullYear(),d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,'0')).join('-')};
+const arr=x=>Array.isArray(x)?x:[];
+const F=(...l)=>l.map(x=>({k:x,v:''})),T=(...l)=>l.map(x=>({t:x,h:false}));
 
-function iniciaMapa(){
- if(mapa)return mapa.invalidateSize();
- mapa=L.map('mapa',{maxZoom:22}).setView([-32.7326,-70.4774],17);
- L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-  {maxNativeZoom:18,maxZoom:22,attribution:'Imagen © Esri, Maxar, Earthstar Geographics y la comunidad GIS'}).addTo(mapa);
- L.control.scale({imperial:false,position:'topright'}).addTo(mapa);
- capa=L.layerGroup().addTo(mapa);
- mapa.on('click',e=>{$('#utm').value=UTM.txt(e.latlng.lat,e.latlng.lng);aviso('Coordenadas copiadas al formulario.')});
+/* Plantilla para portafolios nuevos */
+const PLANT={
+ ficha:F('Agua','Vegetación predominante','Estado del proyecto'),
+ pendientes:T('Rol de avalúo y superficie (ha o m²)','Comuna, coordenadas y acceso','Altitud aproximada','Rutas de agua: medidor y matriz','Contacto en terreno y teléfono de emergencia'),
+ inventario:[],sinInfo:'',
+ calendario:[{e:'Verano (dic–feb)',d:'Riego a máxima demanda: revisar sectores y fugas. Mantener la piscina. Limpiar y despejar combustible vegetal cerca de la casa.'},{e:'Otoño (mar–may)',d:'Poda y limpieza. Revisar techumbre y canaletas. Cerrar piscina si corresponde. Probar la sala de gas.'},{e:'Invierno (jun–ago)',d:'Revisar drenajes y escurrimiento. Proteger cañerías y equipos de heladas. Inventario de bodega.'},{e:'Primavera (sep–nov)',d:'Reabrir piscina. Reponer plantas. Reiniciar riego y calibrar sectores. Revisión eléctrica.'}],
+ pasos:[['Primera visita de levantamiento','Fotos de cada recinto, medidas y estado general.'],['Vuelo con dron','Ortofoto y modelo de terreno para ubicar construcciones, árboles y líneas de riego.'],['Plano de riego','Sectores, cañerías y puntos de conexión.'],['Censo de plantas','Conteo de especies, georreferenciado.'],['Energía y equipos','Tablero eléctrico, herramientas, maquinaria y vehículos.'],['Plan anual','Calendario definitivo y presupuesto de mantención.']].map(([t,d])=>({t,d,h:false})),
+ areas:[
+ {nombre:'Casa y bodega',sub:'Vivienda principal con bodega',icono:'home',ficha:F('Tipo','Materialidad','Superficie','Año / estado'),tareas:T('Revisar techumbre y canales antes del invierno','Revisar instalación eléctrica y tablero','Inventariar contenido de la bodega','Registrar fotos de cada recinto')},
+ {nombre:'Sala de riego',sub:'Cabezal y control del riego',icono:'tint',ficha:F('Fuente','Bomba / presión','Filtros y válvulas','Sectores','Controlador'),tareas:T('Levantar plano de líneas y sectores','Anotar marca y modelo de bomba, filtros y válvulas','Probar cada sector y registrar caudal','Revisar fugas y estado de cañerías')},
+ {nombre:'Sala de gas',sub:'Almacenamiento y seguridad',icono:'fire',ficha:F('Tipo de gas','Capacidad','Última revisión','Proveedor'),tareas:T('Verificar ventilación y que no haya fuentes de calor cerca','Revisar mangueras, reguladores y fecha de vencimiento','Dejar señalética visible','Anotar teléfono del proveedor')},
+ {nombre:'Quincho y piscina',sub:'Áreas de recreación',icono:'umbrella-beach',ficha:F('Quincho','Piscina','Sistema de filtrado','Dimensiones piscina'),tareas:T('Revisar bomba y filtro de la piscina','Registrar tratamiento y calidad del agua','Definir plan de cobertura o cierre en invierno','Revisar estado de parrilla, chimenea y mobiliario')},
+ {nombre:'Parque y vegetación',sub:'Áreas verdes',icono:'tree',ficha:F('Especies predominantes','Cantidad por especie','Parque','Riego'),tareas:T('Contar y georreferenciar cada especie','Programar podas','Evaluar limpieza y despeje por riesgo de incendio','Definir qué sectores del parque tienen riego')}]};
+
+/* Estado y guardado */
+const D={portafolios:{},areas:{},visitas:{},plantas:{},planos:{},gestion:{},ajustes:{}},listo={},dirty={},vuelo={},timers={};
+let ver=true,solo=false,db=null,assets=null,downloads=null,edit=false,abiertas=new Set(),draft=null,pend=false,filtro='',falla=null;
+const doc=p=>{const [c,i]=p.split('/');return D[c][i]};
+const estado=(t,re)=>{$('#guardado').innerHTML=esc(t)+(re?' <button data-a="reintentar">Reintentar</button>':'')};
+function msgErr(e){return e?.code=='quota_exceeded'?'Almacenamiento lleno':e?.code=='invalid_argument'?'No tienes permiso para editar':'Sin guardar'}
+function marca(p,campo){(dirty[p]??=new Set).add(campo);estado('Guardando…');clearTimeout(timers[p]);timers[p]=setTimeout(()=>guarda(p),700)}
+async function guarda(p){
+ clearTimeout(timers[p]);if(vuelo[p]||!dirty[p]?.size||!db)return;
+ const ks=[...dirty[p]],o=doc(p);if(!o){delete dirty[p];return}
+ dirty[p]=new Set;vuelo[p]=new Set(ks);let ok=true;
+ const data=copia(Object.fromEntries(ks.map(k=>[k,o[k]??''])));
+ try{await db.doc(p).update(data)}catch(e){ok=false;ks.forEach(k=>dirty[p].add(k));estado(msgErr(e),true)}
+ delete vuelo[p];
+ if(ok){if(dirty[p].size)guarda(p);else if(!Object.keys(vuelo).length&&!Object.values(dirty).some(s=>s.size))estado('Guardado')}
 }
-const visibles=()=>puntos.filter(p=>!$('#filtro').value||p.tipo==$('#filtro').value);
-const encuadra=()=>{const l=visibles();if(l.length)mapa.fitBounds(l.map(p=>[p.lat,p.lon]),{padding:[50,50],maxZoom:19})};
+const guardaTodo=()=>Object.keys(dirty).forEach(guarda);
+async function crea(p,o){const [c,i]=p.split('/');D[c][i]=copia(o);estado('Guardando…');try{await db.doc(p).set(copia(o));estado('Guardado')}catch(e){estado(msgErr(e));throw e}}
+async function borra(p){const [c,i]=p.split('/');delete D[c][i];delete dirty[p];try{await db.doc(p).delete()}catch(e){estado(msgErr(e));aviso('No se pudo eliminar. Recarga e inténtalo otra vez.')}}
+addEventListener('visibilitychange',()=>document.hidden&&guardaTodo());addEventListener('pagehide',guardaTodo);
+
+function suscribe(c){
+ const t=setTimeout(()=>{if(!listo[c]){falla='No se pueden cargar los datos todavía. Revisa tu conexión; seguimos intentando.';pinta()}},10000);
+ db.collection(c).onSnapshot(s=>{
+  const n={};let cambio=false;
+  s.docs.forEach(x=>{const p=c+'/'+x.id,o=copia(x.data()),l=D[c][x.id];if(l)for(const k of [...(dirty[p]||[]),...(vuelo[p]||[])])o[k]=l[k];n[x.id]=o});
+  if(canon(n)!==canon(D[c])){if(s.metadata.fromCache&&listo[c])return;D[c]=n;cambio=true}
+  if(!s.metadata.fromCache){clearTimeout(t);if(!listo[c]){listo[c]=true;cambio=true}if(Object.keys(D).every(k=>listo[k]))falla=null}
+  if(cambio)remoto();
+ },e=>{clearTimeout(t);falla='Se perdió la conexión con los datos guardados. Recarga la página.';pinta()});
+}
+function remoto(){const a=document.activeElement;if(a&&$('#vista').contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&!/checkbox|file/.test(a.type))pend=true;else pinta()}
+$('#vista').addEventListener('focusout',()=>setTimeout(()=>{if(pend&&!$('#vista').contains(document.activeElement)){pend=false;pinta()}},150));
+
+/* Consultas */
+const de=(c,p)=>Object.entries(D[c]).filter(([,o])=>o.p===p).map(([id,o])=>({id,...o}));
+const areasDe=p=>de('areas',p).sort((a,b)=>(a.orden||0)-(b.orden||0));
+const visitasDe=p=>de('visitas',p).sort((a,b)=>((b.fecha||'')+(b.ini||'')).localeCompare((a.fecha||'')+(a.ini||'')));
+function avance(p){const o=D.portafolios[p];const v=[o.nombre,o.sector,o.propietario,o.administracion,...arr(o.ficha).map(f=>f.v),...areasDe(p).flatMap(a=>arr(a.ficha).map(f=>f.v))];return [v.filter(lleno).length,v.length]}
+const barra=([a,b])=>`<div class="peq">${a} de ${b} datos completos</div><div class="barra"><i style="width:${b?a/b*100:0}%"></i></div>`;
+const proxima=p=>visitasDe(p).map(v=>v.prox).filter(x=>x&&x>=hoy()).sort()[0];
+
+/* Componentes: cada campo editable apunta a documento + ruta */
+const ed=(p,r,v,ph,lbl,x='')=>solo?`<span class="val${v?'':' mut'}">${esc(v||(/^Por /.test(ph)?ph:'—'))}</span>`:`<textarea rows="1" id="${esc((p+'-'+r).replace(/[^\w-]/g,'-'))}" data-p="${esc(p)}" data-r="${r}" placeholder="${esc(ph)}" aria-label="${esc(lbl||ph)}" ${x}>${esc(v)}</textarea>`;
+const quitar=(p,r,i,q)=>`<button class="x" data-a="quitar" data-p="${esc(p)}" data-r="${r}" data-i="${i}" aria-label="Eliminar ${esc(q)}">×</button>`;
+const datos=(p,l)=>arr(l).map((f,i)=>`<div class="dato ${edit?'e':''}">${edit?ed(p,`ficha.${i}.k`,f.k,'Nombre del dato'):`<b>${esc(f.k)}</b>`}${ed(p,`ficha.${i}.v`,f.v,'Por completar',f.k)}${edit?quitar(p,'ficha',i,f.k):''}</div>`).join('');
+const masDato=p=>edit?`<button data-a="masdato" data-p="${esc(p)}" style="margin-top:10px">Agregar dato</button>`:'';
+const tareas=(p,r,l)=>arr(l).map((t,i)=>`<div class="tarea">${edit?ed(p,`${r}.${i}.t`,t.t,'Tarea')+quitar(p,r,i,t.t):`<label><input type="checkbox" id="${esc((p+'-'+r+i).replace(/[^\w-]/g,'-'))}" data-p="${esc(p)}" data-r="${r}.${i}.h" ${t.h?'checked':''} ${solo?'disabled':''}><span class="${t.h?'ok':''}">${esc(t.t)}</span></label>`}</div>`).join('')+(solo?'':`<form class="nueva" data-f="tarea" data-p="${esc(p)}" data-r="${r}"><input id="${esc((p+'-n-'+r).replace(/[^\w-]/g,'-'))}" placeholder="Nueva tarea" aria-label="Nueva tarea" autocomplete="off"><button>Agregar</button></form>`);
+const okid=id=>/^[\w-]+$/.test(id);
+const fotos=(p,l,pie)=>`<div class="fotos">${arr(l).map((f,i)=>okid(f.id)?`<div class="foto"><img src="/_blob/${f.id}" alt="${esc(f.pie||'Foto '+(i+1))}" loading="lazy">${pie?quitar(p,'fotos',i,'foto')+ed(p,`fotos.${i}.pie`,f.pie,'Descripción'):''}</div>`:'').join('')}</div>`;
+const subir=(p)=>assets&&!solo?`<label class="btn">Agregar fotos<input type="file" accept="image/*" multiple data-fotos="${esc(p)}"></label>`:'';
+
+const TIPOS={pdf:'application/pdf',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp',gif:'image/gif',svg:'image/svg+xml',mp4:'video/mp4',webm:'video/webm',csv:'text/csv',txt:'text/plain',md:'text/markdown',json:'application/json'};
+const fInv=x=>[x.f,...arr(x.mas)].filter(v=>v&&okid(v));
+const fotosInv=(x,i)=>{const l=fInv(x),n=esc(x.n||'elemento'),q=f=>edit?`<button class="x" data-a="qinvf" data-i="${i}" data-f="${f}" aria-label="Quitar foto de ${n}">×</button>`:'';if(!l.length)return '';const c=l.length==4?2:Math.min(3,l.length);return `<div class="invg" style="--c:${c}">${l.map((f,j)=>`<div class="foto"><img src="/_blob/${f}" alt="Foto ${j+1} de ${n}" loading="lazy">${q(f)}</div>`).join('')}</div>`};
+const reduce=async f=>{const im=new Image,u=URL.createObjectURL(f);im.src=u;await im.decode();const k=Math.min(1,1600/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=im.naturalWidth*k;c.height=im.naturalHeight*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);return new Promise(r=>c.toBlob(r,'image/jpeg',.82))};
+const peso=b=>b>1048576?(b/1048576).toFixed(1).replace('.',',')+' MB':Math.max(1,Math.round((b||0)/1024))+' KB';
+const adjuntar=(i,t,c='')=>assets?`<label class="btn" ${c}>${t}<input type="file" multiple accept="image/*,video/mp4,video/webm,${Object.keys(TIPOS).map(x=>'.'+x).join()}" data-adj="${i}" aria-label="${t}"></label>`:'';
+
+/* Vistas */
+const TABS={ficha:'Ficha general',gestion:'Gestión',areas:'Áreas',plantas:'Plantas',planos:'Planos',visitas:'Visitas',calendario:'Calendario',pasos:'Siguientes pasos'};
+function ruta(){const h=location.hash.slice(1),m=h.match(/^([a-z0-9]+)(?:-([a-z]+))?$/);return m&&D.portafolios[m[1]]?[m[1],TABS[m[2]]?m[2]:'ficha']:[null]}
 function pinta(){
- capa.clearLayers();const l=visibles();
- l.forEach(p=>L.circleMarker([p.lat,p.lon],{radius:9,color:'#fff',weight:3,fillColor:p.tipo=='planta'?'#3f7d3a':'#e8731f',fillOpacity:1}).addTo(capa)
-  .bindTooltip(esc(p.nombre),{permanent:true,direction:'top',offset:[0,-8]})
-  .bindPopup(`<b>${esc(p.nombre)}</b><br>${esc(UTM.txt(p.lat,p.lon))}${p.nota?'<br>'+esc(p.nota):''}`));
- $('#lista').innerHTML=l.map(p=>`<li><button type="button" class="ir" data-a="ir" data-id="${esc(p.id)}"><b>${esc(p.nombre)}</b><span class="peq">${p.tipo=='planta'?'Planta':'Lugar'}</span><br><span class="utm">${esc(UTM.txt(p.lat,p.lon))}</span></button><button type="button" data-a="editar" data-id="${esc(p.id)}">Editar</button><button type="button" data-a="borrar" data-id="${esc(p.id)}">Quitar</button></li>`).join('')||'<li>Todavía no hay puntos.</li>';
+ const [p,tab]=ruta(),h0=location.hash,mp=h0.match(/^#planta-([a-z0-9]+)$/),guia=!!mp,pla=h0=='#plano',par=h0=='#parcelas',cli=h0=='#clientes',adm=h0=='#admin',lug=/^#(pointer|plantas|herbario|lugares|lugar-[a-z0-9]+)$/.test(h0),_c=document.body.classList.toggle('en-parcela',!!p),ini=!p&&!guia&&!pla&&!par&&!cli&&!adm&&!lug;aplicaEstilo();solo=!!p&&ver;if(solo)edit=false;$('nav').hidden=false;document.body.classList.toggle('inicio',ini);$('#plan').hidden=!pla;$('#vista').hidden=pla;
+ const av=falla?`<p class="err" style="margin-bottom:18px">${esc(falla)}</p>`:'';
+ if(!p){
+  $('#tabs').innerHTML=[['inicio','Inicio',ini],['clientes','Clientes',cli],['parcelas','Portafolios',par],['','Tools',guia||pla||adm||lug]].map(([k,n,c])=>k?`<a href="#${k}" ${c?'aria-current="page"':''}>${n}</a>`:`<button type="button" class="tl" popovertarget="tools" ${c?'aria-current="page"':''}>${n} <span aria-hidden="true">▾</span></button>`).join('');
+  [...$('#tools').children].forEach((a,i)=>[guia||lug,pla,adm][i]?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+  if(ini){document.title='GEOTRAZADOS';pintaInicio(av);return}
+  if(pla){document.title='Plano georreferenciado · GEOTRAZADOS';$('#cab').innerHTML='<h1>Plano georreferenciado</h1><p>Foto aérea, escala y coordenadas en lámina A4</p>';GEO.abrir?.();return}
+  if(cli){pintaClientes(av);return}
+  if(adm){pintaAdmin(av);return}
+  if(lug){if(window.POINTER)POINTER.pinta(av);else{$('#cab').innerHTML='<h1>Pointer</h1>';$('#vista').innerHTML='<p class="mut">Cargando Pointer…</p>'}return}
+  if(guia){if(D.plantas[mp[1]])pintaPlanta(mp[1],av);else window.POINTER?.pinta(av);document.querySelectorAll('#vista textarea').forEach(alto);return}
+  document.title='Portafolios · GEOTRAZADOS';
+  const todo=Object.entries(D.portafolios).sort((a,b)=>(a[1].nombre||'').localeCompare(b[1].nombre||'','es')),act=todo.filter(x=>!x[1].archivado),arc=todo.filter(x=>x[1].archivado),ok=listo.portafolios;
+  $('#cab').innerHTML=`<h1>Portafolios de parcela</h1><p>Del terreno a la solución.</p><div class="fila"><button class="pri" data-a="nuevo" ${ok?'':'disabled'}>Nuevo portafolio</button></div>`;
+  $('#vista').innerHTML=av+(act.length?`<div class="cards">${act.map(([id,o])=>{const v=visitasDe(id),x=proxima(id);return `<a class="card" href="#${id}-ficha">${o.foto&&okid(o.foto)?`<img class="invf" src="/_blob/${o.foto}" alt="" loading="lazy">`:''}<h2>${esc(o.nombre)}</h2><p><b>${esc(o.sector)}</b></p><p class="mut peq" style="margin-bottom:14px">${esc(o.propietario||'Propietario por completar')}</p>${o.solicitud?.origen=='cliente'?`<p class="peq" style="margin:-6px 0 14px"><span class="chip">Solicitud de cliente${o.solicitud.fecha?' · '+fdate(esc(o.solicitud.fecha)):''}</span></p>`:''}${barra(avance(id))}<p class="peq" style="margin-top:14px">${v[0]?`Última visita: <b>${fdate(esc(v[0].fecha))}</b>`:'Sin visitas registradas'}${x?`<br>Próxima visita: <b>${fdate(esc(x))}</b>`:''}<br>Plantas: <b>${plantasDe(id).length}</b> · Planos: <b>${planosDe(id).length}</b></p></a>`}).join('')}</div>`:ok?`<section><h2>Aún no hay portafolios</h2><p style="margin-top:8px">Crea el primero con “Nuevo portafolio”. Parte con las áreas, tareas y calendario de siempre.</p></section>`:falla?'':'<p class="mut">Cargando portafolios…</p>')+
+  (ok&&act.length?seccionCl(act):'')+(arc.length?`<details style="margin-top:36px"><summary class="fila" style="cursor:pointer;min-height:44px"><div><b>Archivados (${arc.length})</b></div></summary>${arc.map(([id,o])=>`<div class="paso"><div><b>${esc(o.nombre)}</b> · ${esc(o.sector)}</div><button data-a="restaurar" data-id="${id}">Restaurar</button><button data-a="eliminarp" data-id="${id}">Eliminar</button></div>`).join('')}</details>`:'');
+  return}
+ const o=D.portafolios[p],P='portafolios/'+p;document.title=(o.nombre||'Portafolio')+' · GEOTRAZADOS';
+ $('#cab').innerHTML=`<h1>${esc(o.nombre)}</h1><p>${esc(o.sector)}</p>${barra(avance(p))}<div class="fila acc" style="--n:${1+(ver?0:1)+(downloads?1:0)}"><div class="pl-seg modo" role="radiogroup" aria-label="Modo"><label><input type="radio" name="modo" value="ver" ${ver?'checked':''}><span>Vista</span></label><label><input type="radio" name="modo" value="ed" ${ver?'':'checked'}><span>Edición</span></label></div>${ver?'':'<button class="pri" data-a="visita">Registrar visita</button>'}<button data-a="pdf" ${downloads?'':'hidden'}>Descargar PDF</button><a class="btn" style="background:var(--ink);border-color:var(--ink);color:var(--bg);text-decoration:none" href="#parcelas"><span aria-hidden="true">←</span>Todos los portafolios</a></div>`;
+ $('#tabs').innerHTML=Object.entries(TABS).map(([k,n])=>`<a href="#${p}-${k}" ${k==tab?'aria-current="page"':''}>${n}</a>`).join('');
+ const bEd=solo?'':`<button data-a="editar" aria-pressed="${edit}">${edit?'Terminar edición':'Editar estructura'}</button>`;
+ const sec=(t,b='')=>`<div class="sec"><h2>${t}</h2>${b}</div>`;let h='';
+ if(tab=='ficha'){
+  const base=[['nombre','Nombre'],['sector','Sector'],['propietario','Propietario'],['administracion','Administración']];
+  h=`<section>${sec('Ficha general',bEd)}${o.foto&&okid(o.foto)?`<img class="invf portada" src="/_blob/${o.foto}" alt="Foto principal de ${esc(o.nombre)}">`:''}${assets&&!solo?`<div class="fila" style="margin-bottom:16px"><label class="btn">${o.foto?'Cambiar foto principal':'Agregar foto principal'}<input type="file" accept="image/*" data-pf="1" aria-label="Foto principal de la parcela"></label>${o.foto?`<button data-a="qpf" style="margin-top:10px">Quitar foto principal</button>`:''}</div>`:''}<div>${base.map(([k,n])=>`<div class="dato"><b>${n}</b>${ed(P,k,o[k],'Por completar',n)}</div>`).join('')}${datos(P,o.ficha)}</div>${masDato(P)}${!solo&&clientes().length?`<label style="display:grid;gap:5px;font-weight:bold;font-size:14px;margin-top:16px">Asignar cliente registrado<select id="asigcl"><option value="">Elegir cliente…</option>${clientes().map(x=>`<option value="${esc(x.n)}" ${x.n==String(o.propietario||'').trim()?'selected':''}>${esc(x.n)}</option>`).join('')}</select></label>`:''}</section>
+  <section>${sec('Datos por completar')}${tareas(P,'pendientes',o.pendientes)}</section>
+  <section>${sec('Todo lo que contiene la parcela')}<div class="cards">${arr(o.inventario).map((x,i)=>`<div class="card">${fotosInv(x,i)}<div class="inv">${edit?`<button class="ic" data-a="icono" data-p="${P}" data-r="inventario.${i}.i" aria-label="Cambiar ícono">${ic(x.i)}</button><div>${ed(P,`inventario.${i}.n`,x.n,'Nombre')}<div style="height:6px"></div>${ed(P,`inventario.${i}.d`,x.d,'Descripción')}</div>${quitar(P,'inventario',i,x.n)}`:`<span class="ic">${ic(x.i)}</span><div><h3>${esc(x.n)}</h3><p class="peq mut">${esc(x.d)}</p></div>`}</div>${assets&&!solo?`<div class="fila"><label class="btn">${fInv(x).length?'Agregar más fotos':'Agregar fotos'}<input type="file" accept="image/*" multiple data-invf="${i}" aria-label="Fotos de ${esc(x.n||'elemento')}"></label></div>`:''}</div>`).join('')}</div>${solo?'':'<button data-a="masinv" style="margin:12px 0 18px">Agregar elemento</button>'}<label class="peq"><b>Sin información todavía</b>${ed(P,'sinInfo',o.sinInfo,'Qué falta por levantar')}</label></section>
+  ${solo?'':'<section><button data-a="archivar">Archivar portafolio</button></section>'}`}
+ if(tab=='areas')h=`<section>${sec('Áreas',bEd)}${areasDe(p).map((a,i,l)=>{const A='areas/'+a.id,n=arr(a.ficha).filter(f=>lleno(f.v)).length,t=arr(a.tareas);return `<details class="area" data-id="${esc(a.id)}" ${abiertas.has(a.id)?'open':''}><summary><span class="ic">${ic(a.icono)}</span><div><h3>${esc(a.nombre)}</h3><p class="peq mut">${n} de ${arr(a.ficha).length} datos · ${t.filter(x=>x.h).length} de ${t.length} tareas${arr(a.fotos).length?` · ${a.fotos.length} foto${a.fotos.length>1?'s':''}`:''}</p></div></summary><div class="cuerpo">
+  ${edit?`<div style="display:grid;gap:8px">${ed(A,'nombre',a.nombre,'Nombre del área')}${ed(A,'sub',a.sub,'Descripción breve')}</div><div class="fila" style="margin-top:10px"><button data-a="icono" data-p="${A}" data-r="icono">Cambiar ícono</button><button data-a="mover" data-id="${a.id}" data-d="-1" ${i?'':'disabled'}>Subir</button><button data-a="mover" data-id="${a.id}" data-d="1" ${i<l.length-1?'':'disabled'}>Bajar</button><button data-a="borrarea" data-id="${a.id}">Eliminar área</button></div>`:`<p class="mut">${esc(a.sub)}</p>`}
+  <h4>Ficha técnica</h4><div>${datos(A,a.ficha)}</div>${masDato(A)}<h4>Tareas de levantamiento y mantención</h4>${tareas(A,'tareas',a.tareas)}<h4>Registro fotográfico y notas</h4>${fotos(A,a.fotos,!solo)}${subir(A)}<div style="height:10px"></div>${ed(A,'notas',a.notas,'Notas del área')}</div></details>`}).join('')}${solo?'':'<button data-a="masarea">Agregar área</button>'}</section>`;
+ if(tab=='gestion')h=window.GEST?.vista?.(p,solo)||'<p class="mut">Cargando herramientas…</p>';
+ if(tab=='plantas')h=tabPlantas(p);
+ if(tab=='planos')h=tabPlanos(p);
+ if(tab=='visitas'){const v=visitasDe(p);h=`<section>${sec('Registro de visitas y mantenciones',solo?'':`<button class="pri" data-a="visita">Registrar visita</button>`)}${v.length>3?`<input id="buscar" type="search" placeholder="Buscar por área, trabajo o fecha" aria-label="Buscar visitas" value="${esc(filtro)}" style="margin-bottom:14px">`:''}<div id="lista">${lista(v)}</div></section>`}
+ if(tab=='calendario'){const m=new Date().getMonth(),q=m==11||m<2?0:m<5?1:m<8?2:3;h=`<section>${sec('Calendario anual de administración')}<div class="cards">${arr(o.calendario).map((c,i)=>`<div class="card ${i==q?'ahora':''}"><h3>${esc(c.e)}</h3>${i==q?'<p class="peq"><b>Temporada actual</b></p>':''}${ed(P,`calendario.${i}.d`,c.d,'Labores de la temporada',c.e)}</div>`).join('')}</div></section>`}
+ if(tab=='pasos')h=`<section>${sec('Siguientes pasos',bEd)}${valorPasos(o.pasos)?`<div class="card" style="margin-bottom:14px"><span class="num">${clp(valorPasos(o.pasos))}</span><b>Valor referencial del servicio</b><p class="peq mut">Suma de las tareas solicitadas, cada una contada una vez. Se confirma después de la primera visita.</p></div>`:''}${arr(o.pasos).map((s,i)=>edit?`<div class="paso"><div class="ed">${ed(P,`pasos.${i}.t`,s.t,'Paso')}${ed(P,`pasos.${i}.d`,s.d,'Detalle')}</div>${quitar(P,'pasos',i,s.t)}</div>`:`<div class="paso p ${s.h?'hecho':''}"><label><input type="checkbox" id="paso-${i}" data-p="${P}" data-r="pasos.${i}.h" ${s.h?'checked':''} ${solo?'disabled':''}><div><h3>${esc(s.t)}</h3><p class="peq mut">${esc(s.d)}</p></div></label>${s.h||arr(s.arch).length?`<div class="adj">${arr(s.arch).map((f,j)=>`<div class="arch">${/^image/.test(f.c)&&okid(f.id)?`<img src="/_blob/${f.id}" alt="" loading="lazy">`:''}<button data-a="bajar" data-i="${i}" data-j="${j}" aria-label="Descargar ${esc(f.n)}">${esc(f.n)}</button><small>${peso(f.b)}</small>${solo?'':`<button class="x" data-a="quitarch" data-i="${i}" data-j="${j}" aria-label="Quitar ${esc(f.n)}">×</button>`}</div>`).join('')}${s.h&&!solo?adjuntar(i,'Adjuntar archivo'):''}</div>`:''}</div>`).join('')}${solo?'':'<button data-a="maspaso">Agregar paso</button>'}</section>`;
+ if(tab=='ficha'&&dueno)h=secCliente(p)+h;
+ $('#vista').innerHTML=av+h;$('#tabs [aria-current]')?.scrollIntoView({block:'nearest',inline:'nearest'});document.querySelectorAll('#vista textarea').forEach(alto);
 }
-async function carga(){
- const {data,error}=await db.from('puntos').select('*').order('nombre');
- if(error)return aviso('No se pudieron leer los puntos: '+error.message);
- puntos=data;pinta();
+function lista(v){const f=filtro.toLowerCase().trim();if(f)v=v.filter(x=>[fdate(x.fecha),...arr(x.areas),x.titulo,x.detalle,x.resp].join(' ').toLowerCase().includes(f));
+ return v.length?v.map(x=>`<article class="visita"><div><div class="f">${esc(fdate(x.fecha))}</div><div class="peq mut">${esc([x.ini,x.fin].filter(Boolean).join(' a '))}${x.ini||x.fin?' hrs':''}</div></div><div><h3>${esc(x.titulo)}</h3><div class="chips">${arr(x.areas).map(a=>`<span class="chip">${esc(a)}</span>`).join('')}</div>${x.detalle?`<p>${esc(x.detalle)}</p>`:''}<p class="peq mut">Responsable: ${esc(x.resp||'por definir')}${x.n?` · ${esc(x.n)} trabajador${x.n==1?'':'es'}`:''}<br>Próxima visita: ${esc(fdate(x.prox)||'por definir')}</p>${arr(x.fotos).length?fotos('visitas/'+x.id,x.fotos):''}${btnAviso(x)}${solo?'':`<div class="fila" style="margin-top:12px"><button data-a="visita" data-id="${esc(x.id)}">Editar</button><button data-a="borrav" data-id="${esc(x.id)}">Eliminar</button></div>`}</div></article>`).join(''):`<p class="mut">${f?'Ninguna visita coincide con la búsqueda.':'Todavía no hay visitas. Registra la primera al terminar la jornada.'}</p>`}
+const alto=t=>{t.style.height='auto';t.style.height=t.scrollHeight+3+'px'};
+let ancho=innerWidth;addEventListener('resize',()=>{if(innerWidth!=ancho){ancho=innerWidth;document.querySelectorAll('textarea').forEach(alto)}});
+addEventListener('hashchange',()=>{pinta();scrollTo(0,0);const r=document.documentElement;r.classList.add('entra');setTimeout(()=>r.classList.remove('entra'),800)});
+
+let tAv;function aviso(t,deshacer){const a=$('#aviso');a.innerHTML=`<span>${esc(t)}</span>${deshacer?'<button style="border:0;color:#f08a3e">Deshacer</button>':''}`;a.hidden=false;clearTimeout(tAv);tAv=setTimeout(()=>a.hidden=true,deshacer?8000:4500);if(deshacer)a.querySelector('button').onclick=()=>{a.hidden=true;deshacer()}}
+function pon(p,r,v){const ks=r.split('.');let o=doc(p);if(!o)return;for(const k of ks.slice(0,-1))o=o[k];o[ks.at(-1)]=v;marca(p,ks[0])}
+function foco(s){const e=[...document.querySelectorAll(s)].at(-1);e?.focus()}
+
+document.addEventListener('input',e=>{const t=e.target;if(t.tagName=='TEXTAREA')alto(t);
+ if(t.id=='buscar'){filtro=t.value;$('#lista').innerHTML=lista(visitasDe(ruta()[0]));return}
+ if(t.dataset.r){pon(t.dataset.p,t.dataset.r,t.type=='checkbox'?t.checked:t.value);if(t.type=='checkbox'){const id=t.id;pinta();document.getElementById(id)?.focus({preventScroll:true});if(t.checked&&/^pasos\./.test(t.dataset.r)&&assets)dlgAdj(+t.dataset.r.split('.')[1])}else if(/^(nombre|sector)$/.test(t.dataset.r)&&t.dataset.p.startsWith('portafolios'))$('#cab').children[t.dataset.r=='nombre'?0:1].textContent=t.value}
+ if(t.closest('#fv'))leeDraft()});
+document.addEventListener('change',e=>{if(e.target.name=='modo'){ver=e.target.value=='ver';pinta();document.querySelector('[name=modo]:checked')?.focus();return}if(e.target.dataset.fotos)subeFotos(e.target);if(e.target.dataset.invf)subeInv(e.target);if(e.target.dataset.pf)subePf(e.target);if(e.target.dataset.adj)subeAdj(e.target)});
+document.addEventListener('toggle',e=>{const d=e.target;if(d.matches?.('details.area')){d.open?abiertas.add(d.dataset.id):abiertas.delete(d.dataset.id);d.querySelectorAll('textarea').forEach(alto)}},true);
+document.addEventListener('submit',e=>{const f=e.target;e.preventDefault();
+ if(f.dataset.f=='tarea'){const v=f.querySelector('input').value.trim();if(!v)return;const o=doc(f.dataset.p);o[f.dataset.r]=[...arr(o[f.dataset.r]),{t:v,h:false}];marca(f.dataset.p,f.dataset.r);const id=f.querySelector('input').id;pinta();document.getElementById(id)?.focus()}
+ if(f.id=='fv')guardaVisita();if(f.id=='fn')guardaNuevo(f)});
+
+/* Fotos: se reducen a 1600 px antes de subir */
+async function subeFotos(inp){const p=inp.dataset.fotos,fs=[...inp.files];inp.value='';let mal=0;
+ for(const [i,f] of fs.entries()){aviso(`Subiendo foto ${i+1} de ${fs.length}…`);
+  try{const im=new Image;im.src=URL.createObjectURL(f);await im.decode();const k=Math.min(1,1600/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=im.naturalWidth*k;c.height=im.naturalHeight*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(im.src);
+   const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.82)),{id}=await assets.upload(b);
+   if(p=='draft'){if(draft){draft.fotos.push({id,pie:''});fotosDraft()}}else{const o=doc(p);if(o){o.fotos=[...arr(o.fotos),{id,pie:''}];marca(p,'fotos')}}
+  }catch(e){mal++}}
+ aviso(mal?`${mal} foto${mal>1?'s':''} no se pudo subir. Inténtalo otra vez.`:'Fotos agregadas');if(p!='draft')remoto()}
+
+/* Foto de cada elemento del inventario */
+function dlgInv(i){const g=$('#dlg');g.innerHTML=`<form><h2>Fotos del elemento</h2><p>Agrega una o varias fotos para reconocerlo en terreno. También puedes hacerlo después.</p><div class="fila pie"><button type="button" data-a="cerrar">Ahora no</button><label class="btn" style="margin:0;background:var(--nar);border-color:var(--nar);color:var(--neg)">Tomar o elegir fotos<input type="file" accept="image/*" multiple data-invf="${i}" aria-label="Fotos del elemento"></label></div></form>`;g.showModal();g.addEventListener('close',()=>foco('[data-r^="inventario"][data-r$=".n"]'),{once:true})}
+async function subePf(inp){const [p]=ruta(),P='portafolios/'+p,f=inp.files[0];inp.value='';if(!f||!p)return;aviso('Subiendo foto…');try{const {id}=await assets.upload(await reduce(f)),o=D.portafolios[p];if(o){o.foto=id;marca(P,'foto')}aviso('Foto principal guardada');remoto()}catch(e){aviso('No se pudo subir la foto. Inténtalo otra vez.')}}
+async function subeInv(inp){const [p]=ruta(),P='portafolios/'+p,i=+inp.dataset.invf,fs=[...inp.files];inp.value='';if(!fs.length||!p)return;if($('#dlg').open)$('#dlg').close();let mal=0;for(const [k,f] of fs.entries()){aviso(`Subiendo foto ${k+1} de ${fs.length}…`);try{const {id}=await assets.upload(await reduce(f)),x=arr(D.portafolios[p]?.inventario)[i];if(x){if(!x.f)x.f=id;else x.mas=[...arr(x.mas),id];marca(P,'inventario')}}catch(e){mal++}}aviso(mal?`${mal} foto${mal>1?'s':''} no se pudo subir. Inténtalo otra vez.`:fs.length>1?'Fotos agregadas':'Foto agregada');remoto()}
+async function subeInvViejo(inp){const [p]=ruta(),P='portafolios/'+p,i=+inp.dataset.invf,f=inp.files[0];inp.value='';if(!f||!p)return;if($('#dlg').open)$('#dlg').close();aviso('Subiendo foto…');
+ try{const im=new Image,u=URL.createObjectURL(f);im.src=u;await im.decode();const k=Math.min(1,1600/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=im.naturalWidth*k;c.height=im.naturalHeight*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);
+  const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.82)),{id}=await assets.upload(b),x=arr(D.portafolios[p]?.inventario)[i];if(x){x.f=id;marca(P,'inventario')}aviso('Foto agregada');remoto()}catch(e){aviso('No se pudo subir la foto. Inténtalo otra vez.')}}
+
+/* Archivos de los siguientes pasos */
+function dlgAdj(i){const s=D.portafolios[ruta()[0]].pasos[i];$('#dlg').innerHTML=`<form><h2>Paso listo</h2><p><b>${esc(s.t)}</b></p><p>¿Quieres adjuntar un archivo de respaldo? Puede ser PDF, foto, video MP4, CSV o texto, de hasta 32 MB. También puedes hacerlo después.</p><div class="fila pie"><button type="button" data-a="cerrar">Ahora no</button>${adjuntar(i,'Adjuntar archivo','style="margin:0;background:var(--nar);border-color:var(--nar);color:var(--neg)"')}</div></form>`;$('#dlg').showModal()}
+async function subeAdj(inp){const [p]=ruta(),P='portafolios/'+p,fs=[...inp.files],s0=D.portafolios[p].pasos[+inp.dataset.adj];if(!fs.length||!s0)return;inp.value='';
+ if(!s0.k){s0.k=nid('s');marca(P,'pasos')}const k=s0.k,mal=[];if($('#dlg').open)$('#dlg').close();
+ for(const [i,f] of fs.entries()){aviso(`Subiendo archivo ${i+1} de ${fs.length}…`);clearTimeout(tAv);let n=f.name,b=f,c=TIPOS[n.split('.').pop().toLowerCase()];
+  try{if(!c&&/^image\//.test(f.type)){const im=new Image,u=URL.createObjectURL(f);im.src=u;await im.decode();const z=Math.min(1,4000/Math.max(im.naturalWidth,im.naturalHeight)),v=document.createElement('canvas');v.width=im.naturalWidth*z;v.height=im.naturalHeight*z;v.getContext('2d').drawImage(im,0,0,v.width,v.height);URL.revokeObjectURL(u);b=await new Promise(q=>v.toBlob(q,'image/jpeg',.88));c='image/jpeg';n=n.replace(/\.[^.]*$/,'')+'.jpg'}
+   if(!c){mal.push(n+': formato no admitido');continue}if(b.size>33554432){mal.push(n+': supera 32 MB');continue}
+   const a=await assets.upload(b,{type:c}),s=arr(D.portafolios[p]?.pasos).find(x=>x.k==k);if(s){s.arch=[...arr(s.arch),{id:a.id,n,c,b:a.sizeBytes||b.size}];marca(P,'pasos')}else mal.push(n+': el paso ya no existe')
+  }catch(e){mal.push(n+': '+(e?.code=='quota_or_state'?'no queda espacio':e?.code=='unsupported_type'?'formato no admitido':'no se pudo subir'))}}
+ aviso(mal.length?mal.join('. '):fs.length>1?'Archivos adjuntados':'Archivo adjuntado');remoto()}
+
+/* Visitas */
+const LUG='Toda la parcela';
+function dlgVisita(){const p=draft.p,op=[...new Set([LUG,...areasDe(p).map(a=>a.nombre),...visitasDe(p).flatMap(v=>arr(v.areas)),...draft.areas])].filter(Boolean),g=$('#dlg');
+ g.innerHTML=`<form id="fv"><h2>${draft.id?'Editar visita':'Registrar visita'}</h2><p class="mut">${esc(D.portafolios[p]?.nombre||'')}</p><label>Fecha<input type="date" id="v-fecha" value="${esc(draft.fecha)}" required></label><div class="dos"><label>Inicio<input type="time" id="v-ini" value="${esc(draft.ini)}"></label><label>Término<input type="time" id="v-fin" value="${esc(draft.fin)}"></label></div>
+ <label>Trabajo realizado<input id="v-titulo" value="${esc(draft.titulo)}" placeholder="Ej.: Mantenimiento de patio" required></label><label>Detalle<textarea id="v-detalle" rows="3" placeholder="Qué se hizo y en qué estado quedó">${esc(draft.detalle)}</textarea></label>
+ <div><b class="peq">Áreas trabajadas</b><div class="chips" id="v-areas">${op.map((a,i)=>`<label class="chip"><input type="checkbox" id="v-a${i}" value="${esc(a)}" ${draft.areas.includes(a)?'checked':''}>${esc(a)}</label>`).join('')}</div><div class="nueva"><input id="v-otra" placeholder="Otra área" aria-label="Otra área"><button type="button" data-a="otra">Agregar</button></div></div>
+ <div class="dos"><label>Responsable<input id="v-resp" value="${esc(draft.resp)}"></label><label>N° trabajadores<input type="number" min="0" inputmode="numeric" id="v-n" value="${esc(draft.n)}"></label></div><label>Próxima visita (opcional)<input type="date" id="v-prox" value="${esc(draft.prox)}"></label><div><div id="v-fotos"></div>${subir('draft')}</div>
+ <p class="err" id="v-err" role="alert"></p><div class="fila pie"><button type="button" data-a="cerrar">Cancelar</button><button class="pri">Guardar visita</button></div></form>`;
+ fotosDraft();if(!g.open)g.showModal();g.querySelectorAll('textarea').forEach(alto)}
+function fotosDraft(){const e=$('#v-fotos');if(e)e.innerHTML=`<div class="fotos">${draft.fotos.map((f,i)=>okid(f.id)?`<div class="foto"><img src="/_blob/${f.id}" alt="Foto ${i+1}"><button type="button" class="x" data-a="qfd" data-i="${i}" aria-label="Quitar foto">×</button></div>`:'').join('')}</div>`}
+function leeDraft(){for(const k of ['fecha','ini','fin','titulo','detalle','resp','n','prox'])draft[k]=$('#v-'+k).value;draft.areas=[...document.querySelectorAll('#v-areas :checked')].map(x=>x.value)}
+async function guardaVisita(){leeDraft();if(draft.ini&&draft.fin&&draft.fin<=draft.ini){$('#v-err').textContent='La hora de término debe ser posterior a la de inicio.';return}
+ if(draft.prox&&draft.prox<draft.fecha){$('#v-err').textContent='La próxima visita no puede ser anterior a esta.';return}
+ const {id,...o}=draft,nuevo=!id,i=id||nid('v');o.n=o.n===''?'':+o.n;const b=$('#fv .pri');b.disabled=true;
+ try{await crea('visitas/'+i,o);draft=null;$('#dlg').close();aviso(nuevo?'Visita registrada':'Visita actualizada');if(nuevo&&PRIV[o.p]?.correo)setTimeout(()=>trasVisita(i,o.p),600);const h='#'+o.p+'-visitas';location.hash==h?pinta():location.hash=h}
+ catch(e){if(nuevo)delete D.visitas[i];b.disabled=false;$('#v-err').textContent='No se pudo guardar. Revisa la conexión e inténtalo otra vez.'}}
+$('#dlg').addEventListener('close',()=>{draft=null;np=null});
+
+/* Portafolio nuevo */
+function dlgNuevo(){const l=Object.entries(D.portafolios).filter(x=>!x[1].archivado);
+ $('#dlg').innerHTML=`<form id="fn"><h2>Nuevo portafolio</h2><label>Nombre<span class="pre"><span aria-hidden="true">Parcela</span><input id="n-nombre" placeholder="Ej.: 7A" required aria-label="Nombre de la parcela, después de la palabra Parcela"></span></label><label>Sector<input id="n-sector" placeholder="Ej.: Fundo San Francisco"></label><label>Propietario<input id="n-prop"></label><label>Partir desde<select id="n-base"><option value="">Plantilla estándar</option>${l.map(([id,o])=>`<option value="${id}">Estructura de ${esc(o.nombre)}, sin sus datos</option>`).join('')}</select></label><p class="err" id="n-err" role="alert"></p><div class="fila pie"><button type="button" data-a="cerrar">Cancelar</button><button class="pri">Crear portafolio</button></div></form>`;$('#dlg').showModal()}
+async function guardaNuevo(f){const b=$('#n-base').value,id=nid('p'),lim=l=>arr(l).map(x=>({k:x.k,v:''})),lt=l=>arr(l).map(x=>({t:x.t,h:false})),s=b?D.portafolios[b]:PLANT,as=b?areasDe(b):PLANT.areas;f.querySelector('.pri').disabled=true;
+ try{for(const [i,a] of as.entries())await crea('areas/'+nid('a'),{p:id,orden:i,nombre:a.nombre,sub:a.sub||'',icono:a.icono,ficha:lim(a.ficha),tareas:lt(a.tareas),fotos:[],notas:''});
+  await crea('portafolios/'+id,{nombre:'Parcela '+$('#n-nombre').value.trim().replace(/^parcela\s*/i,''),sector:$('#n-sector').value.trim(),propietario:$('#n-prop').value.trim(),administracion:'GEOTRAZADOS',ficha:lim(s.ficha),pendientes:lt(s.pendientes),inventario:arr(s.inventario).map(x=>({n:x.n,d:x.d,i:x.i})),sinInfo:'',calendario:copia(s.calendario),pasos:arr(s.pasos).map(x=>({t:x.t,d:x.d,h:false})),archivado:false});
+  $('#dlg').close();location.hash='#'+id+'-ficha'}
+ catch(e){$('#n-err').textContent='No se pudo crear. Revisa la conexión e inténtalo otra vez.';f.querySelector('.pri').disabled=false}}
+function confirma(t,d,b,fn){$('#dlg').innerHTML=`<form method="dialog"><h2>${esc(t)}</h2><p>${esc(d)}</p><div class="fila pie"><button type="button" data-a="cerrar">Cancelar</button><button type="button" class="pri" id="si">${esc(b)}</button></div></form>`;$('#dlg').showModal();$('#si').onclick=()=>{$('#dlg').close();fn()}}
+
+/* Acciones */
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,[p]=ruta(),P='portafolios/'+p,o=p&&D.portafolios[p],id=b.dataset.id;
+ if(a=='reintentar')guardaTodo();
+ if(a=='cerrar')$('#dlg').close();
+ if(a=='nuevo')dlgNuevo();
+ if(a=='editar'){edit=!edit;pinta()}
+ if(a=='visita'){const v=id&&D.visitas[id];draft=v?{id,...copia(v),n:v.n??'',fotos:copia(arr(v.fotos)),areas:arr(v.areas).slice()}:{p:b.dataset.p||p,fecha:hoy(),ini:'',fin:'',titulo:'',detalle:'',areas:[],resp:'GEOTRAZADOS',n:'',prox:'',fotos:[]};dlgVisita()}
+ if(a=='otra'){const v=$('#v-otra').value.trim();if(v){leeDraft();if(!draft.areas.includes(v))draft.areas.push(v);const y=$('#dlg').scrollTop;dlgVisita();$('#dlg').scrollTop=y;$('#v-otra').focus()}}
+ if(a=='qfd'){draft.fotos.splice(+b.dataset.i,1);fotosDraft()}
+ if(a=='borrav'){const v=copia(D.visitas[id]);borra('visitas/'+id);pinta();aviso('Visita eliminada',async()=>{await crea('visitas/'+id,v).catch(()=>{});pinta()})}
+ if(a=='quitar'){const {p:q,r,i}=b.dataset,d=doc(q),antes=copia(d[r]);d[r]=arr(d[r]).filter((_,j)=>j!=i);marca(q,r);pinta();aviso('Eliminado',()=>{if(doc(q)){doc(q)[r]=antes;marca(q,r);pinta()}})}
+ if(a=='bajar'){const f=o.pasos[b.dataset.i].arch[b.dataset.j];if(!downloads)return aviso('Aquí no se pueden descargar archivos.');try{const q=await fetch('/_blob/'+f.id);if(!q.ok)throw 0;await downloads.save({filename:f.n,data:await q.blob()})}catch(x){if(x?.code!='declined')aviso(x?.code=='host_unavailable'?'Esta app no permite guardar archivos. Abre la página en el navegador.':'No se pudo descargar el archivo.')}}
+ if(a=='quitarch'){const s=o.pasos[b.dataset.i],j=+b.dataset.j,f=s.arch[j],k=s.k;s.arch=s.arch.filter((_,x)=>x!=j);marca(P,'pasos');pinta();aviso('Archivo quitado',()=>{const z=arr(D.portafolios[p]?.pasos).find(x=>x.k==k);if(z){z.arch=[...arr(z.arch)];z.arch.splice(j,0,f);marca(P,'pasos');pinta()}})}
+ if(a=='masdato'){const q=b.dataset.p,d=doc(q);d.ficha=[...arr(d.ficha),{k:'',v:''}];marca(q,'ficha');pinta();const n=d.ficha.length-1;document.getElementById((q+'-ficha.'+n+'.k').replace(/[^\w-]/g,'-'))?.focus()}
+ if(a=='masinv'){edit=true;o.inventario=[...arr(o.inventario),{n:'',d:'',i:'map-marker-alt'}];marca(P,'inventario');pinta();foco('[data-r^="inventario"][data-r$=".n"]');if(assets)dlgInv(o.inventario.length-1)}
+ if(a=='qinvf'){const x=o.inventario[+b.dataset.i],an={f:x.f,mas:copia(arr(x.mas))},l=[x.f,...arr(x.mas)].filter(v=>v&&v!=b.dataset.f);if(l.length){x.f=l[0];x.mas=l.slice(1)}else{delete x.f;x.mas=[]}marca(P,'inventario');pinta();aviso('Foto quitada',()=>{if(an.f)x.f=an.f;else delete x.f;x.mas=an.mas;marca(P,'inventario');pinta()})}
+ if(a=='qpf'){const f=o.foto;delete o.foto;o.foto='';marca(P,'foto');pinta();aviso('Foto principal quitada',()=>{o.foto=f;marca(P,'foto');pinta()})}
+ if(a=='maspaso'){edit=true;o.pasos=[...arr(o.pasos),{t:'',d:'',h:false}];marca(P,'pasos');pinta();foco('[data-r^="pasos"][data-r$=".t"]')}
+ if(a=='masarea'){const i=nid('a'),l=areasDe(p);edit=true;abiertas.add(i);await crea('areas/'+i,{p,orden:(l.at(-1)?.orden??-1)+1,nombre:'Nueva área',sub:'',icono:'map-marker-alt',ficha:F('Estado'),tareas:[],fotos:[],notas:''}).catch(()=>{delete D.areas[i]});pinta();const n=document.getElementById('areas-'+i+'-nombre');n?.focus();n?.select()}
+ if(a=='mover'){const l=areasDe(p),i=l.findIndex(x=>x.id==id),j=i+ +b.dataset.d;[l[i],l[j]]=[l[j],l[i]];l.forEach((x,k)=>{if(D.areas[x.id].orden!==k){D.areas[x.id].orden=k;marca('areas/'+x.id,'orden')}});pinta()}
+ if(a=='borrarea'){const v=copia(D.areas[id]);borra('areas/'+id);pinta();aviso('Área eliminada',async()=>{await crea('areas/'+id,v).catch(()=>{});pinta()})}
+ if(a=='icono'){const {p:q,r}=b.dataset;$('#dlg').innerHTML=`<form><h2>Elige un ícono</h2><div class="chips">${Object.entries(NOMICO).map(([k,n])=>`<button type="button" data-ic="${k}"><span class="ic" style="width:32px;height:32px">${ic(k)}</span>${n}</button>`).join('')}</div><div class="fila pie"><button type="button" data-a="cerrar">Cancelar</button></div></form>`;$('#dlg').showModal();$('#dlg').querySelectorAll('[data-ic]').forEach(x=>x.onclick=()=>{pon(q,r,x.dataset.ic);$('#dlg').close();pinta()})}
+ if(a=='archivar'){o.archivado=true;marca(P,'archivado');location.hash='#parcelas';aviso('Portafolio archivado',()=>{D.portafolios[p].archivado=false;marca(P,'archivado');pinta()})}
+ if(a=='restaurar'){D.portafolios[id].archivado=false;marca('portafolios/'+id,'archivado');pinta()}
+ if(a=='eliminarp')confirma('¿Eliminar '+D.portafolios[id].nombre+'?','Se borran su ficha, áreas y visitas. Las plantas y los planos se conservan. No se puede deshacer.','Eliminar para siempre',async()=>{for(const c of ['visitas','areas','gestion'])for(const x of de(c,id))await borra(c+'/'+x.id);for(const x of plantasDe(id)){D.plantas[x.id].parcelas=arr(x.parcelas).filter(y=>y.p!=id);marca('plantas/'+x.id,'parcelas')}for(const x of planosDe(id)){D.planos[x.id].p='';marca('planos/'+x.id,'p')}await db.doc('privado/'+id).delete().catch(()=>{});await borra('portafolios/'+id);pinta()});
+ if(a=='pdf'){b.disabled=true;const g=$('#dlg');g.innerHTML=`<form><h2>Vista previa del PDF</h2><div id="pv" class="pv" aria-live="polite"><p class="mut">Preparando el PDF…</p></div><div class="fila pie"><button type="button" data-a="cerrar">Cerrar</button><button type="button" class="pri" id="pv-d" disabled>Descargar PDF</button></div></form>`;g.showModal();const pv=$('#pv'),dl=$('#pv-d');
+  try{const d=await hacePDF(p),bl=d.output('blob'),n=('Portafolio_'+o.nombre+'_'+o.sector).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w-]+/g,'_').replace(/_+$/,'')+'.pdf';
+   dl.disabled=false;dl.onclick=async()=>{dl.disabled=true;try{await downloads.save({filename:n,data:bl});aviso('PDF listo')}catch(x){aviso(x?.code=='declined'?'Descarga cancelada':x?.code=='host_unavailable'?'Esta app no permite guardar archivos. Abre la página en el navegador.':'No se pudo descargar el PDF.')}dl.disabled=false};
+   try{await muestraPDF(bl,pv)}catch(x){if(pv.isConnected)pv.innerHTML='<p class="mut">No se pudo mostrar la vista previa. Igual puedes descargar el PDF.</p>'}}
+  catch(x){if(pv.isConnected)pv.innerHTML='<p class="err">No se pudo crear el PDF. Inténtalo otra vez.</p>'}b.disabled=false}
+});
+
+/* Ver fotos en grande */
+document.addEventListener('click',e=>{const im=e.target.closest('#vista img');if(!im||im.closest('a,button')||!/^\/_blob\//.test(im.getAttribute('src')||''))return;const g=im.closest('.fotos,.invg'),l=g?[...g.querySelectorAll('img')]:[im];let k=l.indexOf(im);const dl=$('#dlg');
+ const ver=()=>{const x=l[k],n=l.length;dl.innerHTML=`<form class="ver"><img src="${esc(x.getAttribute('src'))}" alt="${esc(x.alt)}"><div class="fila pie">${n>1?`<button type="button" id="vAnt" aria-label="Foto anterior" style="font-size:22px;min-width:52px">←</button><span class="peq mut">${k+1} de ${n}</span><button type="button" id="vSig" aria-label="Foto siguiente" style="font-size:22px;min-width:52px">→</button>`:''}<button type="button" class="pri" data-a="cerrar">Cerrar</button></div></form>`;if(n>1){$('#vAnt').onclick=()=>{k=(k+n-1)%n;ver();$('#vAnt').focus()};$('#vSig').onclick=()=>{k=(k+1)%n;ver();$('#vSig').focus()}}};
+ ver();if(!dl.open)dl.showModal()});
+
+/* Curvas de nivel, las mismas en pantalla y en la portada del PDF */
+function curvas(cx,cy,n,paso){const o=[];for(let i=0;i<n;i++){const l=[];for(let k=0;k<=72;k++){const t=k/72*2*Math.PI,r=(26+i*paso)*(1+.17*Math.sin(2*t+i*.06)+.1*Math.sin(3*t+1-i*.09)+.045*Math.sin(5*t+i*.13));l.push([cx+r*1.25*Math.cos(t),cy+r*Math.sin(t)])}o.push(l)}return o}
+$('#curvas').innerHTML=curvas(760,210,26,24).map(l=>`<path fill="none" stroke="#e8731f" stroke-opacity=".34" d="M${l.map(q=>q.map(z=>z.toFixed(1))).join('L')}Z"/>`).join('');
+
+/* PDF con el diseño del portafolio original */
+const carga=u=>new Promise((r,j)=>{const s=document.createElement('script');s.src=u;s.onload=r;s.onerror=j;document.head.append(s)});
+async function muestraPDF(bl,el){const V='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';if(!window.pdfjsLib){await carga(V+'pdf.min.js');pdfjsLib.GlobalWorkerOptions.workerSrc=V+'pdf.worker.min.js'}
+ const pd=await pdfjsLib.getDocument({data:new Uint8Array(await bl.arrayBuffer())}).promise;if(!el.isConnected)return;el.innerHTML=`<p class="peq mut">${pd.numPages} página${pd.numPages==1?'':'s'}</p>`;
+ for(let i=1;i<=pd.numPages;i++){if(!el.isConnected)return;const pg=await pd.getPage(i),v0=pg.getViewport({scale:1}),k=Math.min(2.5,Math.max(1,(el.clientWidth||600)*(devicePixelRatio||1)/v0.width)),v=pg.getViewport({scale:k}),c=document.createElement('canvas');c.width=v.width;c.height=v.height;c.setAttribute('role','img');c.setAttribute('aria-label','Página '+i);el.append(c);await pg.render({canvasContext:c.getContext('2d'),viewport:v}).promise}}
+async function imagen(u,tipo,max=1000,q=.82){const im=new Image;im.src=u;await im.decode();const k=Math.min(1,max/im.naturalWidth),c=document.createElement('canvas');c.width=im.naturalWidth*k;c.height=im.naturalHeight*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);return {d:c.toDataURL('image/'+tipo,q),w:c.width,h:c.height}}
+function icoPng(n){const i=ICO[n]||ICO['map-marker-alt'],c=document.createElement('canvas');c.width=c.height=160;const x=c.getContext('2d'),k=150/Math.max(i[0],512);x.translate((160-i[0]*k)/2,(160-512*k)/2);x.scale(k,k);x.fillStyle='#fff';x.fill(new Path2D(i[1]));return c.toDataURL()}
+async function hacePDF(p,nivel){
+ const lite=nivel=='lite',red=!lite&&nivel; /* red: mismo formato con imágenes en menor resolución */
+ const img=(u,t,max=1000)=>imagen(u,t,red?(t=='png'?220:Math.round(max*red.k)):max,red?.q);
+ if(!window.jspdf)await carga('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+ const o=D.portafolios[p],d=new jspdf.jsPDF({unit:'pt',format:'a4',compress:true}),W=595.28,H=841.89,N='#1a1410',O='#e8731f',A='#f4e9db',M='#5b5148',L='#c9b9a5';
+  /* lite: versión liviana para enviar por correo (sin fotos, logo ni tipografía propia) */
+ if(!lite){const buf=new Uint8Array(await (await fetch('titulos.ttf')).arrayBuffer());let bin='';buf.forEach(c=>bin+=String.fromCharCode(c));d.addFileToVFS('t.ttf',btoa(bin));d.addFont('t.ttf','T','normal');}
+ else{const sf=d.setFont.bind(d);d.setFont=(f,e)=>f=='T'?sf('helvetica','bold'):sf(f,e);d.addImage=()=>d}
+ const logo=await img('logo.png','png'),limpia=s=>String(s??'').replace(/[^\n\x20-\xff–—‘’“”•…€]/g,'');
+ const tx=(s,x,y,z=10,f='h',c=N,op)=>{d.setFont(f=='T'?'T':'helvetica',f=='b'?'bold':'normal');d.setFontSize(z);d.setTextColor(c);d.text(typeof s=='string'?limpia(s):s,x,y,op)};
+ const parte=(s,w,z,f='h')=>{d.setFont(f=='T'?'T':'helvetica',f=='b'?'bold':'normal');d.setFontSize(z);return d.splitTextToSize(limpia(s),w)};
+ const caja=(x,y,w,h,r=6,c=A)=>{d.setFillColor(c);d.roundedRect(x,y,w,h,r,r,'F')};
+ const punto=(x,y,r,n)=>{d.setFillColor(O);d.circle(x,y,r,'F');if(ICO[n])d.addImage(icoPng(n),'PNG',x-r*.5,y-r*.5,r,r,n,'FAST');else tx(String(n),x,y+r*.35,r,'T','#fff',{align:'center'})};
+ let y,tit;const aps=[],pag=(t,s)=>{d.addPage([W,H],'portrait');tit=t;d.setFillColor(N);d.rect(0,0,W,70,'F');d.setFillColor(O);d.rect(0,70,W,4,'F');d.addImage(logo.d,'PNG',42,20,36,36,'logo');tx('GEOTRAZADOS',90,36,9.5,'b','#fff');tx('Portafolio de parcela · '+[o.nombre,o.sector].filter(Boolean).join(' · '),90,48,8,'h','#fff');const l=parte(t,430,22,'T');tx(l,40,111,22,'T',O);y=111+(l.length-1)*25;if(s){tx(s,40,y+18,10,'h',M);y+=18}y+=22};
+ const cabe=h=>{if(y+h>785)pag(tit,'Continuación')};
+ const sub=t=>{cabe(50);y+=8;tx(t.toUpperCase(),40,y+6,10.5,'T',O);y+=16};
+ const ficha=l=>{l.forEach((f,i)=>{const v=parte(lleno(f.v)?f.v:f.v||'Por completar',310,10,'b'),k=parte(f.k.toUpperCase(),165,8.5,'b'),h=Math.max(v.length*13+16,k.length*11+16);cabe(h+3);if(i%2==0)caja(40,y,515,h);tx(k,52,y+17,8.5,'b',M);tx(v,230,y+18,10,lleno(f.v)?'b':'h',lleno(f.v)?N:M);y+=h+3})};
+ const checks=l=>{l.forEach(t=>{const s=parte(t.t,480,10);cabe(s.length*13+9);d.setDrawColor(O);d.setLineWidth(1.1);if(t.h){d.setFillColor(O);d.roundedRect(40,y,12,12,2.5,2.5,'FD');d.setDrawColor('#fff');d.setLineWidth(1.6);d.line(43,y+6.2,45.3,y+8.8);d.line(45.3,y+8.8,49.3,y+3.6)}else d.roundedRect(40,y,12,12,2.5,2.5,'S');tx(s,62,y+9.5,10);y+=s.length*13+9})};
+ const imgs=async(l,vacio)=>{if(lite)return;const q=arr(l).filter(f=>okid(f.id));if(!q.length&&!vacio)return;const n=Math.max(q.length,vacio?2:0);for(let i=0;i<n;i+=2){const alt=q.length?178:130;cabe(alt+8);for(let j=0;j<2&&i+j<n;j++){const x=40+j*265,f=q[i+j];d.setDrawColor(L);d.setLineWidth(.9);d.roundedRect(x,y,250,q.length?160:122,8,8,'S');if(f){try{const m=await img('/_blob/'+f.id,'jpeg'),k=Math.min(242/m.w,152/m.h);d.addImage(m.d,'JPEG',x+(250-m.w*k)/2,y+(160-m.h*k)/2,m.w*k,m.h*k,f.id,'FAST')}catch(e){tx('Foto no disponible',x+125,y+80,9,'h',M,{align:'center'})}if(f.pie)tx(parte(f.pie,245,8)[0],x+2,y+171,8,'h',M)}else tx('Foto '+(i+j+1),x+125,y+64,8,'h',L,{align:'center'})}y+=alt}};
+
+ d.setFillColor(N);d.rect(0,0,W,H,'F');d.setDrawColor('#6b3a18');d.setLineWidth(.5);(lite?[]:curvas(380,505,30,21).map(l=>red?l.filter((q,i)=>i%3==0||i==l.length-1):l)).forEach(l=>d.lines(l.slice(1).map((q,i)=>[q[0]-l[i][0],q[1]-l[i][1]]),l[0][0],l[0][1]));
+ d.addImage(logo.d,'PNG',42,56,52,52,'logo');tx('GEOTRAZADOS',108,78,13,'T','#fff');caja(40,304,184,26,13,O);tx('PORTAFOLIO DE PARCELA',56,320.5,9.5,'b',N);
+ const g=parte(o.nombre.toUpperCase(),510,50,'T');tx(g,40,408,50,'T','#fff');let cy=408+(g.length-1)*57;tx(o.sector,40,cy+42,28,'T',O);tx('Inventario, infraestructura y plan de administración',40,cy+80,12,'h','#f4e9db');tx('Propietario: '+(o.propietario||'por completar'),40,690,10.5,'b','#fff');tx('Documento vivo · Actualizado el '+fdate(hoy()),40,708,9,'h','#f4e9db');tx('Del terreno a la solución.',40,780,10.5,'T',O);
+
+ pag('Ficha general','Datos base de la propiedad');if(o.foto&&okid(o.foto))try{const m=await img('/_blob/'+o.foto,'jpeg',1400),k=Math.min(515/m.w,280/m.h),w=m.w*k,h=m.h*k;d.addImage(m.d,'JPEG',40+(515-w)/2,y,w,h,'pf'+o.foto,'FAST');y+=h+16}catch(x){}ficha([{k:'Nombre',v:o.nombre},{k:'Sector',v:o.sector},{k:'Propietario',v:o.propietario},{k:'Administración',v:o.administracion},...arr(o.ficha)]);if(arr(o.pendientes).length){sub('Datos por completar');checks(o.pendientes)}
+ if(arr(o.inventario).length){pag('Todo lo que contiene la parcela','Resumen de áreas y activos registrados');const v=o.inventario;for(let i=0;i<v.length;i+=2){cabe(82);v.slice(i,i+2).forEach((q,j)=>{const x=40+j*267;caja(x,y,248,68,10);punto(x+36,y+34,22,ICO[q.i]?q.i:'map-marker-alt');tx(parte(q.n,170,12.5,'T')[0]||'',x+72,y+29,12.5,'T');tx(parte(q.d,168,8.5).slice(0,2),x+72,y+44,8.5,'h',M)});y+=82}if(o.sinInfo){const s=parte(o.sinInfo,480,9);cabe(s.length*12+40);y+=8;d.setDrawColor(O);d.setLineWidth(1);d.roundedRect(40,y,515,s.length*12+34,10,10,'S');tx('Sin información todavía:',56,y+20,9.5,'b');tx(s,56,y+35,9,'h',M);y+=s.length*12+42}const cf=v.filter(q=>fInv(q).length);if(cf.length){sub('Fotos por elemento');for(const q of cf){cabe(200);tx(parte(q.n||'Elemento',515,12,'T')[0]||'',40,y+10,12,'T');y+=18;await imgs(fInv(q).map(id=>({id})))}}}
+ for(const a of areasDe(p)){pag(a.nombre,a.sub);punto(521,118,29,ICO[a.icono]?a.icono:'map-marker-alt');y+=8;sub('Ficha técnica');ficha(arr(a.ficha));if(arr(a.tareas).length){sub('Tareas de levantamiento y mantención');checks(a.tareas)}sub('Registro fotográfico y notas');await imgs(a.fotos,true);if(a.notas){for(const s of parte(a.notas,515,10)){cabe(14);tx(s,40,y+10,10);y+=14}}else for(let i=0;i<4&&y<770;i++){y+=20;d.setDrawColor(L);d.setLineWidth(.7);d.line(40,y,555,y)}}
+ const pls=plantasDe(p);if(pls.length){pag('Plantas de la parcela',pls.length+(pls.length==1?' planta registrada':' plantas registradas'));let q=0;for(const o of pls){const e=enP(o,p),ls=[o.especie,'Cantidad: '+(e.n||'por contar'),e.nota,o.clima&&'Clima: '+o.clima,o.suelo&&'Suelo: '+o.suelo,o.descripcion].filter(Boolean).map(t=>parte(t,395,9)),n=ls.reduce((a,l)=>a+l.length,0),h=Math.max(96,44+n*12.5);cabe(h+10);if(q++%2==0)caja(40,y,515,h,10);const f=o.thumbId||o.fotoId;d.setFillColor('#d9c8b4');d.roundedRect(52,y+12,72,72,6,6,'F');if(f&&okid(f))try{const m=await img('/_blob/'+f,'jpeg'),k=Math.min(72/m.w,72/m.h);d.addImage(m.d,'JPEG',52+(72-m.w*k)/2,y+12+(72-m.h*k)/2,m.w*k,m.h*k,f,'FAST')}catch(x){}tx(parte(o.nombre,395,12.5,'T')[0]||'',140,y+26,12.5,'T');let z=y+42;ls.forEach((l,i)=>{const esp=i==0&&o.especie;l.forEach(t=>{tx(t,140,z,9,'h',esp?'#a84608':M);z+=12.5})});y+=h+10}}
+ for(const o of planosDe(p))if(okid(o.laminaId))try{const m=await img('/_blob/'+o.laminaId,'jpeg',2000);d.addPage([W,H],'landscape');d.addImage(m.d,'JPEG',0,0,H,W,o.laminaId,'FAST');aps.push(d.getNumberOfPages())}catch(x){}
+ pag('Calendario anual de administración','Referencia según zona, clima y uso real de la parcela');arr(o.calendario).forEach(c=>{const s=parte(c.d,475,10);cabe(s.length*14+58);caja(40,y,515,s.length*14+44,10);tx(c.e,58,y+24,13,'T');tx(s,58,y+43,10,'h',M);y+=s.length*14+56});
+ const cols=[[46,'FECHA'],[116,'ÁREA'],[216,'TRABAJO REALIZADO'],[406,'RESPONSABLE'],[496,'PRÓXIMA']],cabT=()=>{d.setFillColor(N);d.rect(40,y-8,515,24,'F');cols.forEach(c=>tx(c[1],c[0],y+7.5,9,'b','#fff'));y+=16};
+ pag('Registro de visitas y mantenciones','Bitácora de cada visita');cabT();let par=0;const vs=visitasDe(p);
+ for(const v of vs){const f=[[...parte(fdate(v.fecha),64,8.5,'b'),...(v.ini||v.fin?[[v.ini,v.fin].filter(Boolean).join(' a ')]:[])],arr(v.areas).flatMap(a=>parte(a,94,8.5)),[...parte(v.titulo,180,8.5,'b')],[...parte(v.resp||'Por definir',84,8.5,'b'),...(v.n?[v.n+' trabajador'+(v.n==1?'':'es')]:[])],[fdate(v.prox)||'Por definir']],nb=f[2].length;f[2].push(...(v.detalle?parte(v.detalle,180,8.5):[]));
+  let resto=f,neg=[1,0,nb,1,0];while(resto.some(c=>c.length)){let max=Math.floor((780-y-14)/12);const falta=Math.max(...resto.map(c=>c.length));if(max<Math.min(falta,45)&&max<falta&&y>200){pag(tit,'Continuación');cabT();max=Math.floor((780-y-14)/12)}const n=Math.min(falta,max),h=n*12+14;if(par%2==0){d.setFillColor(A);d.rect(40,y,515,h,'F')}resto.forEach((c,j)=>c.slice(0,n).forEach((s,k)=>tx(s,cols[j][0],y+15+k*12,8.5,k<neg[j]?'b':'h')));y+=h;resto=resto.map(c=>c.slice(n));neg=neg.map(k=>k-n)}par++}
+ for(let i=0;y+26<765;i++,par++){if(par%2==0){d.setFillColor(A);d.rect(40,y,515,26,'F')}y+=26}
+ for(const v of vs.filter(v=>arr(v.fotos).length)){pag('Fotos de la visita '+fdate(v.fecha),v.titulo);await imgs(v.fotos)}
+ pag('Siguientes pasos',valorPasos(o.pasos)?'Valor referencial del servicio: '+clp(valorPasos(o.pasos))+', cada tarea contada una vez':'Qué falta para completar el portafolio');arr(o.pasos).forEach((s,i)=>{const l=[...parte(s.d,425,9),...arr(s.arch).flatMap(f=>parte('Adjunto: '+f.n,425,9))],h=Math.max(58,40+l.length*12);cabe(h+14);caja(40,y,515,h,10);punto(74,y+h/2,20,i+1);tx(parte(s.t,s.h?370:425,12.5,'T')[0]||'',110,y+25,12.5,'T');if(s.h)tx('Listo',540,y+25,9.5,'b',O,{align:'right'});tx(l,110,y+41,9,'h',M);y+=h+14});
+ for(const s of arr(o.pasos)){const q=arr(s.arch).filter(f=>/^image\/(?!svg)/.test(f.c));if(q.length){pag('Respaldo: '+s.t,'Imágenes adjuntas al paso');await imgs(q.map(f=>({id:f.id,pie:f.n})))}}
+ const n=d.getNumberOfPages();for(let i=2;i<=n;i++){if(aps.includes(i))continue;d.setPage(i);tx('GEOTRAZADOS · Del terreno a la solución.  ·  @geotrazados.chile',40,819,8,'h',M);tx(String(i),555,819,8,'h',M,{align:'right'})}
+ return d}
+
+/* Guía de plantas: colección "plantas"; cada planta lista sus parcelas en parcelas:[{p,n,nota}] */
+let sample=null,np=null,subiendo=false;
+const plantas=()=>Object.entries(D.plantas).map(([id,o])=>({id,...o})).sort((a,b)=>(a.nombre||'').localeCompare(b.nombre||'','es'));
+const enP=(o,p)=>arr(o.parcelas).find(x=>x.p==p),plantasDe=p=>plantas().filter(o=>enP(o,p));
+const parcelas=()=>Object.entries(D.portafolios).filter(x=>!x[1].archivado).sort((a,b)=>(a[1].nombre||'').localeCompare(b[1].nombre||'','es'));
+const fpl=s=>{const d=new Date(s);return !s||isNaN(d)?'':d.toLocaleDateString('es-CL',{day:'2-digit',month:'2-digit',year:'numeric'})};
+const conUbic=o=>typeof o.lat=='number'&&typeof o.lon=='number';
+const fsrc=(o,g)=>{const i=g?o.fotoId||o.thumbId:o.thumbId||o.fotoId;return i&&okid(i)?'/_blob/'+i:''};
+const pimg=(o,g)=>fsrc(o,g)?`<img src="${fsrc(o,g)}" alt="${esc(o.nombre)}" loading="lazy">`:`<span class="sinf">${ic('seedling')}</span>`;
+const opP=(sel,v0)=>`<option value="">${v0}</option>`+parcelas().map(([id,o])=>`<option value="${id}" ${sel==id?'selected':''}>${esc([o.nombre,o.sector].filter(Boolean).join(' · '))}</option>`).join('');
+const cardP=(o,p)=>{const e=p&&enP(o,p),i=e&&arr(o.parcelas).indexOf(e),q='plantas/'+o.id;return `<div class="card pla"><a href="#planta-${esc(o.id)}">${pimg(o)}<div><h3>${esc(o.nombre)}</h3><p class="peq"><i>${esc(o.especie||'Especie por identificar')}</i></p>${p?'':`<p class="peq mut">${arr(o.parcelas).map(x=>D.portafolios[x.p]?.nombre).filter(Boolean).map(esc).join(', ')||'Sin parcela asignada'}</p>`}</div></a>${e?`<div class="cen"><label class="peq">Cantidad${ed(q,`parcelas.${i}.n`,e.n,'Por contar','Cantidad de '+o.nombre,'inputmode="numeric"')}</label><label class="peq">Ubicación o estado${ed(q,`parcelas.${i}.nota`,e.nota,'Ej.: junto al acceso','Ubicación o estado de '+o.nombre)}</label></div>${solo?'':`<button data-a="sacap" data-id="${esc(o.id)}">Quitar de la parcela</button>`}`:''}</div>`};
+const ERR={not_granted:'No diste permiso para que la página use Claude. Recarga la página y acéptalo para identificar.',sampling_disabled:'Claude no está disponible para esta cuenta.',images_unavailable:'Esta vista no puede enviar fotos a Claude.',image_rejected:'No se pudo enviar la foto. Prueba con otra en JPG o PNG.',rate_limited:'Llegaste al límite de consultas por ahora. Espera unos minutos.',session_expired:'Tu sesión expiró. Vuelve a entrar a Claude.',refused:'Claude no pudo procesar esta foto. Prueba con otra toma.'};
+async function identifica(blob,lat,lon){
+ const loc=typeof lat=='number'?` La foto fue tomada en lat ${lat.toFixed(4)}, lon ${lon.toFixed(4)}; usa esa zona para acotar las especies probables.`:'';
+ const r=await sample.json(`Eres botánico experto. Identifica la planta de la foto adjunta según floras de referencia (GBIF, iNaturalist, POWO de Kew, Tropicos y, si es flora de Chile, Chilebosque y el inventario de especies del MMA).${loc}
+Responde SOLO con un objeto JSON con esta forma:
+{"especie":"nombre científico aceptado, o null si la foto no muestra una planta","comun":"nombres comunes en español","familia":"","origen":"nativa, endémica, introducida o cultivada en la zona, si se sabe","confianza":"alta|media|baja","rasgos":["rasgo visible que apoya la identificación"],"alternativas":[{"especie":"","comun":"","diferencia":"cómo distinguirla"}],"clima":"clima donde prospera, máximo 12 palabras","suelo":"tipo de suelo que prefiere, máximo 12 palabras","nota":"qué foto adicional ayudaría a confirmar"}
+Máximo 3 rasgos y 2 alternativas. Sé breve. Si no puedes llegar a especie, da el género con confianza baja.`,{images:[blob],modelTier:'default'});
+ if(!r||typeof r!='object'||Array.isArray(r))throw{code:'invalid_json'};return r}
+const camposId=r=>r?.especie?{especie:String(r.especie),comun:String(r.comun||''),familia:String(r.familia||''),confianza:String(r.confianza||''),clima:String(r.clima||''),suelo:String(r.suelo||''),ident:r}:{};
+function etiqueta(r){if(!r)return '';if(!r.especie)return `<div class="card"><b>No se reconoce una planta</b><p class="peq">${esc(r.nota||'Prueba con una foto más cercana de la hoja o la flor.')}</p></div>`;const q=encodeURIComponent(r.especie);
+ return `<div class="card eti"><h3><i>${esc(r.especie)}</i></h3><p>${esc(r.comun)}</p><p class="peq">Familia: ${esc(r.familia||'sin dato')}<br>Origen: ${esc(r.origen||'sin dato')}<br>Confianza: <b>${esc(r.confianza||'sin dato')}</b></p>${arr(r.rasgos).length?`<b class="peq">Rasgos observados</b><ul>${arr(r.rasgos).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}${arr(r.alternativas).length?`<b class="peq">También podría ser</b><ul>${arr(r.alternativas).map(a=>`<li><i>${esc(a?.especie)}</i>${a?.comun?` (${esc(a.comun)})`:''}: ${esc(a?.diferencia)}</li>`).join('')}</ul>`:''}${r.nota?`<p class="peq"><b>Para confirmar:</b> ${esc(r.nota)}</p>`:''}<p class="peq">Verificar en: <a target="_blank" rel="noopener" href="https://www.gbif.org/species/search?q=${q}">GBIF</a> · <a target="_blank" rel="noopener" href="https://www.inaturalist.org/taxa/search?q=${q}">iNaturalist</a> · <a target="_blank" rel="noopener" href="https://powo.science.kew.org/results?q=${q}">Kew</a> · <a target="_blank" rel="noopener" href="https://www.google.com/search?q=site%3Achilebosque.cl+${q}">Chilebosque</a></p></div>`}
+function pintaPlanta(id,av){const o=D.plantas[id],q='plantas/'+id;document.title=o.nombre+' · GEOTRAZADOS';
+ $('#cab').innerHTML=`<h1>${esc(o.nombre)}</h1><p><i>${esc(o.especie||'Especie por identificar')}</i></p><div class="fila"><button class="pri" data-a="historia" data-id="${id}" ${o.fotoId?'':'hidden'}>Imagen para historia</button><a class="btn" style="border-color:#8a7a6c;color:inherit;text-decoration:none" href="#pointer">Todos los puntos</a></div>`;
+ const c=[['nombre','Nombre'],['especie','Especie'],['comun','Nombres comunes'],['familia','Familia'],['clima','Clima'],['suelo','Suelo'],['descripcion','Descripción']],lib=parcelas().filter(([p])=>!enP(o,p));
+ $('#vista').innerHTML=av+`<div class="ficha"><div><div class="grande">${pimg(o,1)}</div>${assets?`<label class="btn">${o.fotoId?'Cambiar foto':'Agregar foto'}<input type="file" accept="image/jpeg,image/png,image/webp" data-cf="${id}" aria-label="Foto de la planta"></label>`:''} ${sample&&o.fotoId?`<button data-a="reident" data-id="${id}">${o.ident?'Volver a identificar':'Identificar especie'}</button>`:''}${o.fecha?`<p class="peq mut" style="margin-top:8px">Fotografiada el ${fpl(o.fecha)}</p>`:''}</div>
+ <div><section><h2>Ficha</h2><div style="margin-top:10px">${c.map(([k,n])=>`<div class="dato"><b>${n}</b>${ed(q,k,o[k],'Por completar',n)}</div>`).join('')}</div></section>
+ <section><h2>Parcelas</h2>${arr(o.parcelas).map((x,i)=>`<div class="paso" style="margin-top:10px"><div class="ed"><a href="#${esc(x.p)}-plantas"><b>${esc(D.portafolios[x.p]?.nombre||'Parcela eliminada')}</b></a><div class="dos"><label class="peq">Cantidad${ed(q,`parcelas.${i}.n`,x.n,'Por contar','Cantidad','inputmode="numeric"')}</label><label class="peq">Ubicación o estado${ed(q,`parcelas.${i}.nota`,x.nota,'Ej.: junto al acceso','Ubicación o estado')}</label></div></div>${quitar(q,'parcelas',i,'parcela')}</div>`).join('')||'<p class="mut" style="margin-top:8px">Aún no está asignada a ninguna parcela.</p>'}${lib.length?`<div class="nueva"><select id="asigna" aria-label="Parcela">${lib.map(([p,x])=>`<option value="${p}">${esc(x.nombre)}</option>`).join('')}</select><button data-a="asignar" data-id="${id}">Asignar</button></div>`:''}</section>
+ <section><h2>Ubicación</h2><form class="nueva" data-f="coord" data-id="${id}"><input id="coord" aria-label="Coordenadas UTM WGS84" placeholder="19H 362180 E 6376950 N" value="${utmDe(o)}"><button>Fijar</button></form><p class="peq mut" style="margin-top:6px">UTM WGS84. También puedes pegar la latitud y longitud de Google Maps: se convierten solas.</p></section>
+ ${o.ident?`<section><h2 style="margin-bottom:10px">Identificación</h2>${etiqueta(o.ident)}</section>`:''}<button data-a="borrap" data-id="${id}">Eliminar planta</button></div></div>`}
+function tabPlantas(p){const l=plantasDe(p),n=l.reduce((s,o)=>s+(parseInt(enP(o,p).n)||0),0);return `<section><div class="sec"><h2>Plantas de la parcela</h2>${solo?'':`<div class="fila"><button data-a="eligep" ${plantas().length>l.length?'':'hidden'}>Agregar desde Pointer</button><button class="pri" data-a="nplanta">Registrar planta</button></div>`}</div>${l.length?`<p style="margin-bottom:14px">${l.length} ${l.length==1?'planta registrada':'plantas registradas'}${n?`, <b>${n}</b> ejemplares contados`:''}</p><div class="cards">${l.map(o=>cardP(o,p)).join('')}</div>`:'<p class="mut">Aún no hay plantas asignadas. Agrégalas desde Pointer o registra una nueva con foto.</p>'}</section>`}
+
+/* Inicio */
+const temK=()=>{const d=new Date(),m=d.getMonth(),y=d.getFullYear();return (m<2?y-1:y)+'-'+(m==11||m<2?0:m<5?1:m<8?2:3)};
+const itemsTem=d=>String(d||'').split(/(?<=[.;])\s+|\n+/).map(s=>s.trim().replace(/[.;]$/,'')).filter(Boolean);
+const hechasTem=o=>o.temporada?.k==temK()?arr(o.temporada.h):[];
+document.addEventListener('change',e=>{const t=e.target,id=t.dataset?.tem,o=id&&D.portafolios[id];if(!o)return;let h=hechasTem(o).filter(x=>x!=t.value);if(t.checked)h.push(t.value);o.temporada={k:temK(),h};marca('portafolios/'+id,'temporada');const f=t.id;pinta();document.getElementById(f)?.focus({preventScroll:true})});
+const plz=(n,a,b)=>`${n} ${n==1?a:b}`;
+function pintaInicio(av){const ps=parcelas(),ids=new Set(ps.map(q=>q[0])),v=Object.values(D.visitas).filter(x=>ids.has(x.p)),h0=hoy(),pl=plantas(),npl=Object.keys(D.planos).length,ok=Object.keys(D).every(k=>listo[k]),nom=p=>esc(D.portafolios[p]?.nombre||'');
+ $('#cab').innerHTML='<div class="sello" role="img" aria-label="Logo de GEOTRAZADOS"></div><div><h1>GEOTRAZADOS</h1><p>Del terreno a la solución</p></div>';
+ if(!ok){$('#vista').innerHTML=av+'<p class="mut">Cargando resumen…</p>';return}
+ const prox=v.filter(x=>x.prox&&x.prox>=h0).sort((a,b)=>a.prox.localeCompare(b.prox)).slice(0,5),ult=v.slice().sort((a,b)=>((b.fecha||'')+(b.ini||'')).localeCompare((a.fecha||'')+(a.ini||''))).slice(0,4),mes=v.filter(x=>(x.fecha||'').slice(0,7)==h0.slice(0,7)).length,
+  pend=p=>arr(D.portafolios[p].pendientes).filter(t=>!t.h).length+areasDe(p).reduce((s,a)=>s+arr(a.tareas).filter(t=>!t.h).length,0),
+  m=new Date().getMonth(),q=m==11||m<2?0:m<5?1:m<8?2:3,g={};ps.forEach(([,o])=>{const c=arr(o.calendario)[q];if(c?.d)(g[c.d]??=[]).push(o.nombre)});
+ const gs=Object.entries(g),tem=(arr(ps[0]?.[1].calendario)[q]||PLANT.calendario[q]).e,sinId=pl.filter(o=>!o.especie).length;
+ const kpi=(href,n,t,s)=>`<a class="card" href="${href}"><span class="num">${n}</span><b>${t}</b>${s?`<p class="peq mut">${s}</p>`:''}</a>`;
+ const sec=t=>`<div class="sec"><h2>${t}</h2></div>`;
+ $('#vista').innerHTML=av+`<section class="res">${sec('Resumen')}<div class="cards c4">${kpi('#parcelas',ps.length,ps.length==1?'Parcela activa':'Parcelas activas')}${kpi('#parcelas',mes,mes==1?'Visita este mes':'Visitas este mes',plz(v.length,'en total','en total'))}${kpi('#pointer',pl.length,pl.length==1?'Planta':'Plantas',`${pl.filter(conUbic).length} con ubicación`+(sinId?` · ${sinId} por identificar`:''))}${kpi('#plano',npl,npl==1?'Plano guardado':'Planos guardados')}</div></section>`+
+ (solo||!ps.length?'':`<section>${sec('Cargar visita')}<div class="cargar">${ps.map(([id,o])=>`<div class="card"><a href="#${esc(id)}-visitas"><b>${esc(o.nombre)}</b><span class="peq mut">${esc(o.sector||'')}</span></a><button class="pri" data-a="visita" data-p="${esc(id)}">Cargar visita</button></div>`).join('')}</div></section>`)+
+ `<section>${sec('Próximas visitas')}${prox.length?prox.map(x=>`<a class="paso" href="#${esc(x.p)}-visitas"><div><b>${fdate(esc(x.prox))}</b> · ${nom(x.p)}<p class="peq mut">Programada en la visita: ${esc(x.titulo||'sin título')}</p></div></a>`).join(''):'<p class="mut">No hay visitas programadas.</p>'}</section>`+
+ `<section>${sec('Temporada actual')}<div class="card ahora tem"><h3 style="margin-bottom:8px">${esc(tem)}</h3>${gs.length?gs.map(([d,n])=>`<p>${gs.length>1?`<b>${esc(n.join(', '))}:</b> `:''}${esc(d)}</p>`).join(''):`<p>${esc(PLANT.calendario[q].d)}</p>`}</div></section>`+
+ `<section>${sec('Tareas de la temporada')}${ps.length?`<div class="cards">${ps.map(([id,o])=>{const l=itemsTem(arr(o.calendario)[q]?.d),hz=hechasTem(o);if(!l.length)return '';const n=l.filter(t=>hz.includes(t)).length;return `<div class="card"><h3>${esc(o.nombre)}</h3><p class="peq mut" style="margin:4px 0 6px">${n} de ${l.length} hechas</p>${l.map((t,i)=>`<div class="tarea"><label><input type="checkbox" id="tem-${esc(id)}-${i}" data-tem="${esc(id)}" value="${esc(t)}" ${hz.includes(t)?'checked':''}><span class="${hz.includes(t)?'ok':''}">${esc(t)}</span></label></div>`).join('')}<p class="peq" style="margin-top:8px"><a href="#${esc(id)}-calendario">Editar labores en el calendario</a></p></div>`}).join('')}</div>`:'<p class="mut">Aún no hay portafolios. Crea el primero en Portafolios.</p>'}</section>`+
+ `<section>${sec('Avance de portafolios')}${ps.length?`<div class="cards">${ps.map(([id,o])=>{const t=pend(id);return `<a class="card" href="#${id}-ficha"><h3>${esc(o.nombre)}</h3><p class="peq mut" style="margin-bottom:10px">${esc(o.sector)}</p>${barra(avance(id))}<p class="peq" style="margin-top:10px"><b>${plz(t,'tarea pendiente','tareas pendientes')}</b></p></a>`}).join('')}</div>`:'<p class="mut">Aún no hay portafolios. Crea el primero en Portafolios.</p>'}</section>`+
+ `<section>${sec('Últimas visitas')}${ult.length?ult.map(x=>`<a class="paso" href="#${esc(x.p)}-visitas"><div><b>${fdate(esc(x.fecha))}</b> · ${nom(x.p)}<p class="peq mut">${esc(x.titulo||'Sin título')}${x.resp?' · '+esc(x.resp):''}</p></div></a>`).join(''):'<p class="mut">Todavía no hay visitas registradas.</p>'}</section>`}
+function inicioViejo(av){const ps=parcelas(),v=Object.values(D.visitas).filter(x=>ps.some(q=>q[0]==x.p)),u=v.map(x=>x.fecha).filter(Boolean).sort().at(-1),x=v.map(q=>q.prox).filter(q=>q&&q>=hoy()).sort()[0],pl=plantas(),n=Object.keys(D.planos).length,ok=Object.keys(D).every(k=>listo[k]);
+ $('#cab').innerHTML='<div class="sello" role="img" aria-label="Logo de GEOTRAZADOS"></div><div><h1>GEOTRAZADOS</h1><p>Del terreno a la solución</p></div>';
+ const T=[['parcelas','home','Portafolios de parcelas','Ficha, áreas, visitas, calendario y PDF de cada parcela.',plz(ps.length,'parcela','parcelas')+(u?` · última visita ${fdate(u)}`:'')+(x?` · próxima ${fdate(x)}`:'')],['plantas','seedling','Herbario de campo','Identifica plantas por foto, ubícalas y asígnalas a una parcela.',plz(pl.length,'planta','plantas')+` · ${pl.filter(conUbic).length} con ubicación`],['plano','map-marker-alt','Plano georreferenciado','Foto aérea en lámina A4 con grilla, coordenadas y zoom.',plz(n,'plano guardado','planos guardados')]];
+ $('#vista').innerHTML=av+`<h2 style="margin-bottom:14px">Herramientas</h2>`+T.map(([k,i,t,d,m])=>`<a class="her" href="#${k}"><span class="ic">${ic(i)}</span><div><h2>${t}</h2><p class="mut">${d}</p><p class="peq"><b>${ok?esc(m):'Cargando…'}</b></p></div><b class="go" aria-hidden="true">›</b></a>`).join('')}
+
+/* Clientes: "Administre su parcela con nosotros". Cada solicitud crea un portafolio con origen cliente */
+const SERV={casa:['Casa','home',['Mantención preventiva de techumbre, canaletas y tablero eléctrico','Registro fotográfico de cada recinto']],bodega:['Bodega o galpón','warehouse',['Inventario de herramientas, maquinaria y contenido de bodega']],riego:['Sistema de riego','tint',['Plano de sectores y líneas de riego','Calibración de sectores y revisión de fugas en cada temporada']],piscina:['Piscina','swimmer',['Mantención de piscina: filtro, bomba y calidad del agua','Apertura en primavera y cierre en otoño']],quincho:['Quincho','umbrella-beach',['Revisión de parrilla, chimenea y mobiliario']],gas:['Sala de gas','fire',['Control de seguridad de la sala de gas y coordinación con el proveedor']],parque:['Parque y jardín','tree',['Censo georreferenciado de plantas y árboles','Programa de podas y limpieza','Despeje de material combustible por riesgo de incendio']],frutales:['Frutales o huerto','seedling',['Calendario de poda, riego y cosecha de frutales']],animales:['Caballos o animales','horse',['Revisión de corrales, cercos y bebederos']],energia:['Paneles solares o generador','bolt',['Revisión y limpieza de paneles o generador']],agua:['Pozo, noria o estanque','water',['Registro de medidor y matriz, y control del estanque o pozo']],camino:['Caminos interiores','road',['Mantención de caminos y drenajes antes del invierno']]};
+const BASE_CL=['Primera visita de levantamiento','Vuelo con dron y plano georreferenciado de la parcela','Calendario anual de mantención y presupuesto','Bitácora de visitas con fotos'];
+/* Valores referenciales en CLP: promedio simple de Chile, Australia y Canadá, redondeado a $5.000. Cambio del 24-12-2026: 1 AUD = $663, 1 CAD = $709. Para ajustar un valor, cambie el número */
+const PRECIO={"Primera visita de levantamiento":[155000,"una vez"],"Vuelo con dron y plano georreferenciado de la parcela":[760000,"una vez"],"Calendario anual de mantención y presupuesto":[205000,"al año"],"Bitácora de visitas con fotos":[50000,"por visita"],"Mantención preventiva de techumbre, canaletas y tablero eléctrico":[280000,"por visita"],"Registro fotográfico de cada recinto":[105000,"una vez"],"Inventario de herramientas, maquinaria y contenido de bodega":[205000,"una vez"],"Plano de sectores y líneas de riego":[255000,"una vez"],"Calibración de sectores y revisión de fugas en cada temporada":[120000,"por temporada"],"Mantención de piscina: filtro, bomba y calidad del agua":[130000,"al mes"],"Apertura en primavera y cierre en otoño":[530000,"al año"],"Revisión de parrilla, chimenea y mobiliario":[155000,"por visita"],"Control de seguridad de la sala de gas y coordinación con el proveedor":[185000,"por visita"],"Censo georreferenciado de plantas y árboles":[410000,"una vez"],"Programa de podas y limpieza":[805000,"por 3 árboles"],"Despeje de material combustible por riesgo de incendio":[335000,"por 5.000 m²"],"Calendario de poda, riego y cosecha de frutales":[155000,"al año"],"Revisión de corrales, cercos y bebederos":[155000,"por visita"],"Revisión y limpieza de paneles o generador":[160000,"por visita"],"Registro de medidor y matriz, y control del estanque o pozo":[105000,"por visita"],"Mantención de caminos y drenajes antes del invierno":[285000,"al año"]};
+const clp=n=>'$'+String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,'.'),/* Los precios que ajusta el administrador (ajustes/precios) mandan sobre la referencia */
+precio=t=>{const x=D.ajustes.precios?.items?.find(x=>x.t==t);return x?[x.v,x.u]:PRECIO[t]||[0,'']},valorT=t=>precio(t)[0]||0,conU=t=>valorT(t)?clp(valorT(t))+' '+precio(t)[1]:'por cotizar';
+const selCl=()=>propuesta().flatMap(([g,l])=>l.map(t=>[g,t])).filter(([,t])=>!cl.no.includes(t)),sumaCl=()=>selCl().reduce((s,[,t])=>s+valorT(t),0);
+const totalCl=()=>`<b class="num">${clp(sumaCl())}</b><span class="peq">Total referencial, ${plz(selCl().length,'tarea','tareas')}, cada una contada una vez</span>`;
+const valorPasos=l=>arr(l).reduce((s,x)=>s+(+x.v||0),0);
+const AREA_CL={casa:0,bodega:0,riego:1,gas:2,piscina:3,quincho:3,parque:4,frutales:4};
+const clVacio=()=>({nombre:'',contacto:'',parcela:'',sector:'',sup:'',nota:'',el:[],no:[]});
+let cl=clVacio();
+/* Clientes registrados: se reconocen por el propietario de cada portafolio */
+const clientes=()=>{const m=new Map;Object.entries(D.portafolios).forEach(([id,o])=>{const n=String(o.propietario||'').trim();if(!lleno(n))return;const k=n.toLowerCase();if(!m.has(k))m.set(k,{n,c:'',ps:[]});const x=m.get(k);x.ps.push([id,o]);const c=arr(o.ficha).find(f=>f.k=='Contacto del cliente')?.v;if(c&&!x.c)x.c=c});return [...m.values()].sort((a,b)=>a.n.localeCompare(b.n,'es'))};
+function asignaCl(pid,n,c){const o=D.portafolios[pid],P='portafolios/'+pid;if(!o||!n)return;o.propietario=n;marca(P,'propietario');if(c){const fi=arr(o.ficha),x=fi.find(f=>f.k=='Contacto del cliente');if(x)x.v=c;else o.ficha=[{k:'Contacto del cliente',v:c},...fi];marca(P,'ficha')}}
+const seccionCl=act=>{const cs=clientes(),op=l=>act.filter(([id])=>!l.some(q=>q[0]==id)).map(([id,o])=>`<option value="${esc(id)}">${esc(o.nombre)}${o.propietario?' · '+esc(o.propietario):''}</option>`).join('');
+ return `<section style="margin-top:36px"><div class="sec"><h2>Clientes</h2></div><p class="mut" style="margin-bottom:14px">Incluye a quienes registraron su parcela desde Clientes. Al asignar un cliente a una parcela, pasa a ser su propietario.</p><div class="cards">${cs.map(x=>{const o=op(x.ps);return `<div class="card"><h3>${esc(x.n)}</h3>${x.c?`<p class="peq mut">${esc(x.c)}</p>`:''}<div class="chips">${x.ps.map(([id,q])=>`<a class="chip" href="#${id}-ficha" style="color:inherit;padding:8px 12px">${esc(q.nombre)}</a>`).join('')}</div>${o?`<form class="nueva" data-f="asigcl" data-n="${esc(x.n)}" data-c="${esc(x.c)}"><select style="flex:1" aria-label="Parcela para ${esc(x.n)}" required><option value="">Asignar otra parcela…</option>${o}</select><button>Asignar</button></form>`:''}</div>`}).join('')}<div class="card"><h3>Nuevo cliente</h3><form data-f="asigcl" style="display:grid;gap:8px;margin-top:10px"><input name="n" placeholder="Nombre" aria-label="Nombre del cliente" required autocomplete="off"><input name="c" placeholder="Teléfono o correo" aria-label="Contacto del cliente" autocomplete="off"><select aria-label="Parcela" required><option value="">Elegir parcela…</option>${op([])}</select><button class="pri">Asignar</button></form></div></div></section>`};
+const propuesta=()=>[['Para empezar',BASE_CL],...cl.el.filter(k=>SERV[k]).map(k=>[SERV[k][0],SERV[k][2]])];
+function tareasCl(){let i=0;return propuesta().map(([g,l])=>`<div class="card" style="margin-bottom:12px"><h3 style="margin-bottom:4px">${esc(g)}</h3>${l.map(t=>{const n=i++,on=!cl.no.includes(t);return `<div class="tarea"><label><input type="checkbox" id="cl-t${n}" data-clt="1" value="${esc(t)}" ${on?'checked':''}><span class="pt"><span>${esc(t)}</span><span class="pv1"><b>${valorT(t)?clp(valorT(t)):'Por cotizar'}</b> ${esc(precio(t)[1]||'')}</span></span></label></div>`}).join('')}</div>`).join('')+(cl.el.length?'':'<p class="mut">Marque lo que tiene su parcela para ver más tareas.</p>')}
+function leeCl(){for(const k of ['nombre','contacto','parcela','sector','sup','nota']){const e=document.getElementById('cl-'+k);if(e)cl[k]=e.value}if(!$('#fcl'))return;cl.el=[...document.querySelectorAll('[data-cle]:checked')].map(x=>x.value);const vis=[...document.querySelectorAll('[data-clt]')],vv=new Set(vis.map(x=>x.value));cl.no=[...cl.no.filter(t=>!vv.has(t)),...vis.filter(x=>!x.checked).map(x=>x.value)]}
+function pintaClientes(av){document.title='Clientes · GEOTRAZADOS';
+ $('#cab').innerHTML='<h1>Administre su parcela con nosotros</h1><p>Cuéntenos qué tiene y le proponemos un plan</p>';
+ if(cl.hecho){$('#vista').innerHTML=av+`<section><div class="card ahora"><h2>Solicitud recibida</h2><p style="margin-top:8px">Registramos <b>${esc(cl.hecho.n)}</b> con ${plz(cl.hecho.t,'tarea','tareas')} para gestionar, por un total referencial de <b>${clp(cl.hecho.v)}</b>. GEOTRAZADOS le contactará para coordinar la primera visita.</p><div class="fila" style="margin-top:14px"><a class="btn" href="#${esc(cl.hecho.id)}-pasos" style="text-decoration:none">Ver el plan de la parcela</a><button data-a="clotra">Registrar otra parcela</button></div></div></section>`;return}
+ const f=(k,n,ph,x='')=>`<label>${n}<input id="cl-${k}" value="${esc(cl[k])}" placeholder="${esc(ph)}" ${x}></label>`;
+ $('#vista').innerHTML=av+`<form id="fcl" class="cli"><section><div class="sec"><h2>1 · Sus datos</h2></div><div class="dos">${f('nombre','Nombre','Ej.: Miguel Rojas','required autocomplete="name"')}${f('contacto','Teléfono o correo','Ej.: +56 9 1234 5678')}${f('parcela','Nombre o número de la parcela','Ej.: 14','required')}${f('sector','Sector o comuna','Ej.: Los Nogales, San Esteban')}${f('sup','Superficie aproximada','Ej.: 5.000 m² o 1 ha')}</div></section>
+ <section><div class="sec"><h2>2 · ¿Qué tiene su parcela?</h2></div><div class="chips">${Object.entries(SERV).map(([k,[n]])=>`<label class="chip"><input type="checkbox" id="cl-e-${k}" data-cle="1" value="${k}" ${cl.el.includes(k)?'checked':''}>${esc(n)}</label>`).join('')}</div><label class="c" style="margin-top:16px">Algo más que debamos saber<textarea id="cl-nota" rows="2" placeholder="Ej.: el riego falla en el sector norte">${esc(cl.nota)}</textarea></label></section>
+ <section><div class="sec"><h2>3 · Tareas que podemos gestionar</h2></div><p class="mut" style="margin-bottom:12px">Según lo que marcó, GEOTRAZADOS puede hacerse cargo de estas labores. Desmarque las que no necesite.</p><div id="cl-tareas">${tareasCl()}</div><p class="peq mut">${D.ajustes.precios?.items?.length?'Valores referenciales en pesos chilenos.':'Valores de referencia en pesos chilenos: promedio de precios en Chile, Australia y Canadá, consultados en diciembre de 2026. Donde no hay un precio publicado, se estiman por horas de trabajo.'} No son una cotización: el valor final, con sus impuestos, se confirma después de la primera visita.</p></section>
+ <p class="err" id="cl-err" role="alert"></p><div class="fila pie tot"><div id="cl-total" role="status">${totalCl()}</div><button class="pri" ${listo.portafolios?'':'disabled'}>Enviar a GEOTRAZADOS</button></div></form>`;
+ $('#vista').querySelectorAll('textarea').forEach(alto)}
+async function guardaCl(f){leeCl();const err=$('#cl-err');if(!cl.nombre.trim()||!cl.parcela.trim()){err.textContent='Escriba su nombre y el de la parcela.';return}
+ const sel=selCl(),total=sumaCl(),id=nid('p'),b=f.querySelector('.pri');b.disabled=true;b.textContent='Enviando…';
+ const lim=l=>arr(l).map(x=>({k:x.k,v:''})),lt=l=>arr(l).map(x=>({t:x.t,h:false})),ai=[...new Set(cl.el.map(k=>AREA_CL[k]).filter(x=>x!=null))].sort();
+ try{for(const [j,i] of ai.entries()){const a=PLANT.areas[i];await crea('areas/'+nid('a'),{p:id,orden:j,nombre:a.nombre,sub:a.sub,icono:a.icono,ficha:lim(a.ficha),tareas:lt(a.tareas),fotos:[],notas:''})}
+  const nom='Parcela '+cl.parcela.trim().replace(/^parcela\s*/i,'');
+  await crea('portafolios/'+id,{nombre:nom,sector:cl.sector.trim(),propietario:cl.nombre.trim(),administracion:'GEOTRAZADOS',ficha:[{k:'Contacto del cliente',v:cl.contacto.trim()},{k:'Superficie',v:cl.sup.trim()},{k:'Comentario del cliente',v:cl.nota.trim()},...lim(PLANT.ficha)],pendientes:lt(PLANT.pendientes),inventario:cl.el.filter(k=>SERV[k]).map(k=>({n:SERV[k][0],d:'Informado por el cliente',i:SERV[k][1]})),sinInfo:'',calendario:copia(PLANT.calendario),pasos:sel.map(([g,t])=>({t,d:'Solicitado por el cliente · '+g+' · '+conU(t),v:valorT(t),h:false})),archivado:false,solicitud:{fecha:hoy(),origen:'cliente',total}});
+  cl={...clVacio(),hecho:{id,n:nom,t:sel.length,v:total}};pinta();scrollTo(0,0)}
+ catch(e){b.disabled=false;b.textContent='Enviar a GEOTRAZADOS';err.textContent='No se pudo enviar. Revise la conexión e inténtelo otra vez.'}}
+document.addEventListener('input',e=>{if(e.target.closest?.('#fcl'))leeCl()});
+document.addEventListener('change',e=>{const t=e.target;if(!t.closest?.('#fcl'))return;leeCl();if(t.dataset.cle)$('#cl-tareas').innerHTML=tareasCl();$('#cl-total').innerHTML=totalCl()});
+document.addEventListener('submit',e=>{if(e.target.id=='fcl'){e.preventDefault();guardaCl(e.target)}});
+document.addEventListener('click',e=>{if(e.target.closest('[data-a="clotra"]')){cl=clVacio();pinta()}});
+document.addEventListener('submit',e=>{const f=e.target;if(f.dataset.f!='asigcl')return;e.preventDefault();const s=f.querySelector('select').value,n=('n' in f.dataset?f.dataset.n:f.querySelector('[name=n]')?.value||'').trim(),c=('c' in f.dataset?f.dataset.c:f.querySelector('[name=c]')?.value||'').trim();if(!s||!n)return;asignaCl(s,n,c);pinta();aviso(n+' asignado a '+(D.portafolios[s]?.nombre||'la parcela'))});
+document.addEventListener('change',e=>{const t=e.target;if(t.id!='asigcl'||!t.value)return;const p=ruta()[0],x=clientes().find(q=>q.n==t.value);asignaCl(p,t.value,x?.c||'');pinta();aviso('Cliente asignado')});
+
+/* Planos guardados: colección "planos" */
+const planosDe=p=>Object.entries(D.planos).filter(([,o])=>o.p==p).map(([id,o])=>({id,...o})).sort((a,b)=>String(b.creado).localeCompare(String(a.creado)));
+const tabPlanos=p=>{const l=planosDe(p);return `<section><div class="sec"><h2>Planos de la parcela</h2>${solo?'':'<button class="pri" data-a="nplano">Crear plano</button>'}</div>${l.length?`<div class="cards">${l.map(o=>`<div class="card lam">${okid(o.laminaId)?`<img src="/_blob/${o.laminaId}" alt="Lámina ${esc(o.nombre)}" loading="lazy">`:''}<h3>${esc(o.nombre)}</h3><p class="peq mut">Guardado el ${fpl(o.creado)}</p>${solo?'':`<div class="fila" style="margin-top:12px"><button data-a="abrepl" data-id="${esc(o.id)}">Abrir y editar</button><button data-a="borrapl" data-id="${esc(o.id)}">Eliminar</button></div>`}</div>`).join('')}</div>`:'<p class="mut">Aún no hay planos. Crea uno con una foto aérea y guárdalo en esta parcela.</p>'}</section>`};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,id=b.dataset.id,[p]=ruta();
+ if(a=='nplano'){location.hash='#plano';GEO.nuevo?.(p)}
+ if(a=='abrepl'){location.hash='#plano';GEO.carga?.(id)}
+ if(a=='borrapl')confirma('¿Eliminar este plano?','Se borra la lámina guardada y su configuración. No se puede deshacer.','Eliminar',async()=>{const o=copia(D.planos[id]);await borra('planos/'+id);if(!D.planos[id]&&assets)[o.fotoId,o.laminaId,...arr(o.ctx)].filter(Boolean).forEach(x=>assets.delete(x).catch(()=>{}));GEO.olvida?.(id);pinta()})});
+/* Menú Tools: se abre bajo su botón */
+$('#tools').addEventListener('beforetoggle',e=>{const b=document.querySelector('nav .tl');if(e.newState!='open'||!b)return;const r=b.getBoundingClientRect();const ab=r.top>innerHeight/2;e.target.style.top=ab?'auto':r.bottom+2+'px';e.target.style.bottom=ab?innerHeight-r.top+10+'px':'auto';e.target.style.left=Math.max(8,Math.min(r.left,innerWidth-196))+'px'});
+$('#tools').addEventListener('click',e=>{if(e.target.closest('a'))$('#tools').hidePopover()});
+addEventListener('scroll',()=>{if($('#tools').matches(':popover-open'))$('#tools').hidePopover()},{passive:true});
+/* Estilo visual: documento ajustes/estilo, se cambia en Administrador */
+let dueno=false;
+const ESTILOS=[['mod','Moderno','Cabecera envolvente, menú flotante (abajo en el teléfono), tarjetas con profundidad y animaciones suaves.','linear-gradient(135deg,#15100c 45%,#e8731f)','#f6f2ee','#ffffff'],['clasico','Clásico','Cabecera clara, fondo blanco y bloques color arena. El diseño original.','#f4e9db','#ffffff','#f4e9db'],['opt','Optimizado','Cabecera oscura compacta, menú en píldoras, tarjetas con borde y más contraste.','#1a1410','#faf7f3','#ffffff']];
+const estiloActual=()=>D.ajustes.estilo?.v||(listo.ajustes?'clasico':(()=>{try{return localStorage.geoEstilo||'clasico'}catch(e){return 'clasico'}})());
+function aplicaEstilo(){const v=estiloActual();document.documentElement.classList.toggle('est-opt',v=='opt');document.documentElement.classList.toggle('est-mod',v=='mod');try{localStorage.geoEstilo=v}catch(e){}}
+function pintaAdmin(av){document.title='Administrador · GEOTRAZADOS';$('#cab').innerHTML='<h1>Administrador</h1><p>Negocio y apariencia</p>';
+ if(!dueno){$('#vista').innerHTML=av+'<p class="mut">Este apartado es solo para el administrador.</p>';return}
+ const v=estiloActual(),ap=`<section><div class="sec"><h2>Estilo visual</h2></div><p class="mut" style="margin-bottom:14px">El estilo elegido se aplica a todas las personas que visiten la página.</p><div class="cards">${ESTILOS.map(([k,n,t,c1,c2,c3])=>`<div class="card ${k==v?'ahora':''}"><div aria-hidden="true" style="border:1px solid var(--lin);border-radius:10px;overflow:hidden;margin-bottom:12px;background:${c2}"><div style="height:30px;background:${c1};border-bottom:3px solid #e8731f"></div><div style="display:flex;gap:8px;padding:12px">${[1,2,3].map(()=>`<i style="flex:1;height:34px;border-radius:8px;background:${c3};border:1px solid #e6dacb"></i>`).join('')}</div></div><h3>${n}</h3><p class="peq mut" style="margin:6px 0 12px">${t}</p><button class="${k==v?'':'pri'}" data-a="estilo" data-id="${k}" ${k==v||!listo.ajustes?'disabled':''}>${k==v?'En uso':'Usar este estilo'}</button></div>`).join('')}</div></section>`;
+ if(window.NEGO?.pintaNeg)NEGO.pintaNeg(av,ap);else $('#vista').innerHTML=av+ap}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-a="estilo"]');if(!b)return;const v=b.dataset.id;if(D.ajustes.estilo){D.ajustes.estilo.v=v;marca('ajustes/estilo','v')}else await crea('ajustes/estilo',{v}).catch(()=>{delete D.ajustes.estilo;aviso('No se pudo guardar el estilo.')});pinta()});
+
+/* Cliente y avisos: el correo vive en la colección "privado", que solo lee el administrador */
+const PRIV={};let privSub=false,privOk=false;
+function subPriv(){if(privSub||!dueno||!db)return;privSub=true;db.collection('privado').onSnapshot(s=>{for(const k in PRIV)delete PRIV[k];s.docs.forEach(x=>PRIV[x.id]=copia(x.data()));privOk=true;remoto()},()=>{privSub=false})}
+async function ponPriv(p,cambio){const o={correo:'',avisadas:[],...PRIV[p],...cambio,p};PRIV[p]=o;try{await db.doc('privado/'+p).set(copia(o));return true}catch(e){aviso('No se pudo guardar.');return false}}
+/* Envío automático con el Gmail de quien usa la página (conector Gmail) */
+let gm=null,ultimoError='';const enviando=new Set();
+/* Guarda el detalle del último fallo (privado) para poder diagnosticarlo */
+async function anotaError(x,tam){const t=v=>{try{return String(typeof v=='string'?v:JSON.stringify(v)).slice(0,3000)}catch(e){return String(v)}};
+ const d={cuando:new Date().toISOString(),codigo:t(x?.code||x?.name||''),mensaje:t(x?.message||x),detalle:t(x?.data||x?.details||x?.result||''),tam:tam||{}};ultimoError=[d.codigo,d.mensaje].filter(Boolean).join(': ').slice(0,300);
+ for(const f of ['describeTool','listTools'])try{d[f]=t(await(f=='describeTool'?gm.describeTool('Gmail','send_message'):gm.listTools('Gmail')))}catch(e){d[f]='error: '+t(e?.code||e?.message||e)}
+ try{await db.doc('privado/_error').set(d)}catch(e){}}
+const nombrePDF=p=>{const o=D.portafolios[p];return ('Portafolio_'+o.nombre+'_'+o.sector).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w-]+/g,'_').replace(/_+$/,'')+'.pdf'};
+async function enviaGmail(p,vid){const c=PRIV[p]?.correo,k=p+'|'+(vid||'');if(!gm||!c||enviando.has(k))return false;enviando.add(k);ultimoError='';
+ try{aviso('Preparando el PDF para '+c+'…');
+  const m=mensaje(p,vid),tam={};let ok='';
+  const NIVELES=[['original'],['alta',{k:.6,q:.72}],['media',{k:.45,q:.62}],['baja',{k:.3,q:.5}],['minima',{k:.2,q:.42}],['liviano','lite']];
+  for(const [tipo,nivel] of NIVELES){let pdf;try{pdf=(await hacePDF(p,nivel)).output('datauristring').split(',')[1]}catch(x){aviso('No se pudo crear el PDF. No se envió nada.');return false}
+   tam[tipo]=pdf.length;aviso(tipo=='original'?'Enviando correo…':tipo=='liviano'?'Probando versión sin fotos…':'PDF pesado. Reduciendo las fotos…');
+   try{await gm.callTool('Gmail','send_message',{to:[c],subject:m.a,body:m.t,attachments:[{filename:nombrePDF(p),mimeType:'application/pdf',content:pdf}]});ok=tipo;break}
+   catch(x){/* solo se reintenta si fue rechazado por tamaño, antes de llegar a Gmail */
+    if(tipo!='liviano'&&x?.code=='bad_request'&&/too large/i.test(x?.message||''))continue;
+    await anotaError(x,tam);aviso('Gmail no confirmó el envío'+(x?.code?' ('+x.code+')':'')+'. Revisa "Enviados" antes de reintentar.');return false}}
+  ultimoError='';db.doc('privado/_envio').set({cuando:new Date().toISOString(),tipo:ok,tam}).catch(()=>{});
+  if(vid)await ponPriv(p,{avisadas:[...new Set([...arr(PRIV[p]?.avisadas),vid])]});
+  aviso('Correo enviado a '+c+(ok=='original'?'':ok=='liviano'?' (PDF sin fotos)':' (fotos en menor resolución)'));pinta();return true}
+ finally{enviando.delete(k)}}
+async function trasVisita(vid,p){if(!PRIV[p]?.correo)return;if(!gm||PRIV[p].auto===false)return dlgAviso(vid,p);if(!await enviaGmail(p,vid))dlgAviso(vid,p)}
+const lineaError=()=>ultimoError?`<p class="peq" id="c-err" style="color:#c0392b">Último error de Gmail: ${esc(ultimoError)}</p>`:'';
+const saludo=p=>{const n=String(D.portafolios[p]?.propietario||'').trim().split(/\s+/)[0];return lleno(n)?'Hola '+n+':':'Hola:'};
+const conPDF=['Adjuntamos el portafolio actualizado de su parcela en PDF.'];
+function mensaje(p,vid){const o=D.portafolios[p],v=vid&&D.visitas[vid],firma=['','Saludos,','GEOTRAZADOS','Del terreno a la solución.'];
+ if(!v)return {a:'Portafolio de '+o.nombre+' · GEOTRAZADOS',t:[saludo(p),'',...conPDF,...firma].join('\n')};
+ return {a:'Visita a '+o.nombre+' · '+fdate(v.fecha),t:[saludo(p),'','Le informamos la visita realizada a '+o.nombre+' el '+fdate(v.fecha)+(v.ini?' ('+[v.ini,v.fin].filter(Boolean).join(' a ')+' hrs)':'')+'.','','Trabajo realizado: '+(v.titulo||''),...(arr(v.areas).length?['Áreas: '+v.areas.join(', ')]:[]),...(v.detalle?['Detalle: '+v.detalle]:[]),...(v.prox?['','Próxima visita: '+fdate(v.prox)]:[]),'',...conPDF,...firma].join('\n')}}
+function dlgAviso(vid,p){p=p||D.visitas[vid]?.p;const c=PRIV[p]?.correo;if(!c)return;const g=$('#dlg');
+ g.innerHTML=`<form><h2>${vid?'Avisar al cliente':'Enviar portafolio al cliente'}</h2><p>Para <b>${esc(c)}</b>. ${gm?'Se envía desde tu Gmail con el PDF de la parcela adjunto.':'El envío no está disponible aquí. Abre la página con tu cuenta y revisa que Gmail esté conectado en Claude.'}</p>${lineaError()}<div class="fila pie"><button type="button" data-a="cerrar">Cerrar</button>${gm?`<button type="button" class="pri" data-c="gmail" data-p="${esc(p)}" data-id="${esc(vid||'')}">Enviar ahora con PDF</button>`:''}</div></form>`;if(!g.open)g.showModal()}
+const secCliente=p=>{const c=PRIV[p]?.correo||'';return `<section><div class="sec"><h2>Cliente y avisos</h2></div>${privOk?`<form class="nueva" data-f="correo" data-p="${esc(p)}"><input type="email" id="c-mail" value="${esc(c)}" placeholder="correo@cliente.cl" aria-label="Correo del cliente" autocomplete="off"><button class="pri">Guardar correo</button></form><p class="peq mut" style="margin-top:8px">El correo se guarda en privado: solo tú lo ves. ${c?'Al registrar una visita se le avisa con el PDF de la parcela.':'Agrégalo para enviar el portafolio en PDF y los avisos de visita.'}</p>${c?`<button data-c="acceso" data-p="${esc(p)}" style="margin-top:10px">Enviar portafolio en PDF</button><label style="display:flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" data-c="auto" data-p="${esc(p)}" ${PRIV[p].auto===false?'':'checked'} style="width:auto"> Enviar solo al registrar una visita, sin preguntar</label>`:''}`:'<p class="mut">Cargando…</p>'}</section>`};
+const btnAviso=x=>dueno&&PRIV[x.p]?.correo?`<button data-c="aviso" data-id="${esc(x.id)}" style="margin-top:12px">${arr(PRIV[x.p].avisadas).includes(x.id)?'Volver a avisar':'Avisar al cliente'}</button>`:'';
+document.addEventListener('submit',async e=>{const f=e.target;if(f.dataset.f!='correo')return;e.preventDefault();const i=f.querySelector('input'),v=i.value.trim();if(v&&!i.checkValidity())return aviso('Ese correo no es válido.');i.blur();if(await ponPriv(f.dataset.p,{correo:v})){aviso(v?'Correo guardado':'Correo quitado');pinta()}});
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-c]');if(!b)return;const a=b.dataset.c;
+ if(a=='aviso')dlgAviso(b.dataset.id);
+ if(a=='acceso')dlgAviso('',b.dataset.p);
+ if(a=='auto'){if(await ponPriv(b.dataset.p,{auto:b.checked}))aviso(b.checked?'Envío automático activado':'Envío automático desactivado');return}
+ if(a=='gmail'){b.disabled=true;if(await enviaGmail(b.dataset.p,b.dataset.id))$('#dlg').close();else dlgAviso(b.dataset.id,b.dataset.p)}
+});
+
+/* Puente para negocio.js */
+window.NEGO={D,esc,hoy,arr,areasDe,visitasDe,parcelas,aviso,pinta,clp,fdate,lleno,SERV,PRECIO,BASE_CL,precio,preciosListos:()=>!!listo.ajustes,
+ async ponPrecios(items){if(D.ajustes.precios){D.ajustes.precios.items=items;marca('ajustes/precios','items')}else await crea('ajustes/precios',{items}).catch(()=>{delete D.ajustes.precios;aviso('No se pudo guardar el precio.')});pinta()},estado:()=>({PRIV,privOk,db,gm,downloads,listo:['portafolios','areas','visitas'].every(k=>listo[k])})};
+
+/* Puente para gestion.js */
+window.GEST={D,marca,crea,esc,hoy,arr,areasDe,visitasDe,aviso,pinta,downloads:()=>downloads,listo:()=>!!listo.gestion,editar:()=>{ver=false;pinta()}};
+/* Puente para plano.js */
+const GEO=window.GEO={listo,fsrc:o=>fsrc(o),dueno:()=>dueno,D,crea,aviso,opP,esc,hoy,arr,okid,pinta,assets:()=>assets,downloads:()=>downloads,
+ jspdf:async()=>{if(!window.jspdf)await carga('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');return window.jspdf.jsPDF},listo:()=>!!listo.planos};
+
+/* Fotos: coordenadas y fecha del EXIF, copia de 2400 px y miniatura */
+function exif(buf){const out={};try{const v=new DataView(buf);if(v.getUint16(0)!=0xFFD8)return out;let f=2;while(f<v.byteLength-10){const m=v.getUint16(f),z=v.getUint16(f+2);if(m==0xFFE1&&v.getUint32(f+4)==0x45786966){const t=f+10,le=v.getUint16(t)==0x4949,a=o=>v.getUint16(t+o,le),b=o=>v.getUint32(t+o,le),en=d=>{const r={};for(let i=0;i<a(d);i++)r[a(d+2+i*12)]=d+10+i*12;return r},e=en(b(4));
+ if(e[0x8825]){const g=en(b(e[0x8825])),dm=o=>[1,60,3600].reduce((s,k,i)=>s+b(b(o)+i*8)/(b(b(o)+i*8+4)||1)/k,0),rf=o=>String.fromCharCode(v.getUint8(t+o));if(g[2]&&g[4]){const la=dm(g[2])*(g[1]&&rf(g[1])=='S'?-1:1),lo=dm(g[4])*(g[3]&&rf(g[3])=='W'?-1:1);if((la||lo)&&Math.abs(la)<=90&&Math.abs(lo)<=180){out.lat=la;out.lon=lo}}}
+ if(e[0x8769]){const x=en(b(e[0x8769]))[0x9003];if(x){let s='';for(let i=0;i<19;i++)s+=String.fromCharCode(v.getUint8(t+b(x)+i));const d=new Date(s.replace(/^(\d{4}):(\d\d):(\d\d) /,'$1-$2-$3T'));if(!isNaN(d))out.fecha=d.toISOString()}}break}
+ if((m&0xFF00)!=0xFF00)break;f+=2+z}}catch(e){}return out}
+const lienzo=(im,x,y,w,h,W,H)=>{const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(im,x,y,w,h,0,0,W,H);return c};
+const jpg=(c,q)=>new Promise(r=>c.toBlob(r,'image/jpeg',q));
+async function procesa(f){const ex=exif(await f.arrayBuffer()),im=new Image,u=URL.createObjectURL(f);im.src=u;await im.decode();const w=im.naturalWidth,h=im.naturalHeight,k=Math.min(1,2400/Math.max(w,h)),c=lienzo(im,0,0,w,h,Math.round(w*k),Math.round(h*k)),m=Math.min(c.width,c.height),t=lienzo(lienzo(c,(c.width-m)/2,(c.height-m)/2,m,m,900,900),0,0,900,900,400,400);URL.revokeObjectURL(u);return {blob:await jpg(c,.9),mini:await jpg(t,.82),...ex,fecha:ex.fecha||new Date(f.lastModified||Date.now()).toISOString()}}
+const subePar=async x=>{const a=await assets.upload(x.blob),b=await assets.upload(x.mini);return {fotoId:a.id,thumbId:b.id}};
+const coords=s=>UTM.lee(s),utmDe=o=>conUbic(o)?UTM.txt(o.lat,o.lon):'';
+
+/* Registro de una planta nueva */
+function dlgPlanta(){const g=$('#dlg');g.innerHTML=`<form id="fp"><h2>Registrar planta</h2>${assets?`<div class="grande" id="np-prev" ${np.url?'':'hidden'}>${np.url?`<img src="${np.url}" alt="Foto elegida">`:''}</div><label class="btn" style="margin:0">${np.url?'Cambiar foto':'Tomar o elegir foto'}<input type="file" id="np-foto" accept="image/jpeg,image/png,image/webp" data-np="1" aria-label="Foto de la planta"></label>`:''}<button type="button" data-a="ident" id="np-id" ${np.x&&sample?'':'hidden'}>${np.ident?'Volver a identificar':'Identificar especie'}</button><div id="np-res" aria-live="polite">${etiqueta(np.ident)}</div>
+ <label>Nombre<input id="np-nombre" value="${esc(np.nombre)}" placeholder="Ej.: Lavanda del acceso" required></label><label>Descripción<textarea id="np-descripcion" rows="2" placeholder="Tamaño, estado, qué la rodea">${esc(np.descripcion)}</textarea></label><div class="dos"><label>Parcela<select id="np-p">${opP(np.p,'Sin asignar')}</select></label><label>Cantidad<input id="np-n" inputmode="numeric" value="${esc(np.n)}" placeholder="Por contar"></label></div><label>Coordenadas UTM WGS84 (opcional)<input id="np-c" value="${esc(np.c)}" placeholder="19H 362180 E 6376950 N"></label><p class="peq mut">${np.gps?'Ubicación tomada de la foto.':'Si la foto trae ubicación, se completa sola.'}</p>
+ <p class="err" id="np-err" role="alert"></p><div class="fila pie"><button type="button" data-a="cerrar">Cancelar</button><button class="pri">Guardar planta</button></div></form>`;if(!g.open)g.showModal();g.querySelectorAll('textarea').forEach(alto)}
+const leeNP=()=>{for(const k of ['nombre','descripcion','p','n','c'])if($('#np-'+k))np[k]=$('#np-'+k).value};
+async function guardaPlanta(){leeNP();const m=np,c=m.c.trim()?coords(m.c):null;if(m.c.trim()&&!c){$('#np-err').textContent='Coordenadas no válidas. Usa UTM, por ejemplo 19H 362180 E 6376950 N';return}if(!m.nombre.trim())return;
+ const b=$('#fp .pri'),id=nid('l');b.disabled=true;b.textContent='Guardando…';subiendo=true;
+ try{const f=m.x?m.ids||(m.ids=await subePar(m.x)):{fotoId:null,thumbId:null};await crea('plantas/'+id,{nombre:m.nombre.trim(),descripcion:m.descripcion.trim(),fecha:m.x?.fecha||null,creado:new Date().toISOString(),lat:c?c[0]:null,lon:c?c[1]:null,especie:'',comun:'',familia:'',confianza:'',clima:'',suelo:'',ident:null,...camposId(m.ident),...f,parcelas:m.p?[{p:m.p,n:m.n.trim(),nota:''}]:[]});
+  $('#dlg').close();aviso('Planta guardada');pinta()}
+ catch(e){delete D.plantas[id];b.disabled=false;b.textContent='Guardar planta';$('#np-err').textContent=e?.code=='quota_or_state'?'No queda espacio para la foto.':'No se pudo guardar. Revisa la conexión e inténtalo otra vez.'}subiendo=false}
+document.addEventListener('change',async e=>{const t=e.target;
+ if(t.dataset.np&&t.files[0]){leeNP();const m=np;try{const x=await procesa(t.files[0]);if(np!==m)return;if(m.url)URL.revokeObjectURL(m.url);Object.assign(m,{x,ids:null,ident:null,url:URL.createObjectURL(x.blob)});leeNP();if(x.lat!=null){m.c=UTM.txt(x.lat,x.lon);m.gps=true}else if(m.gps){m.c='';m.gps=false}dlgPlanta()}catch(x){if($('#np-err'))$('#np-err').textContent='No se pudo leer la imagen. Prueba con una foto JPG o PNG.'}}
+ if(t.dataset.cf&&t.files[0]){const id=t.dataset.cf;aviso('Subiendo foto…');try{const x=await procesa(t.files[0]),f=await subePar(x),o=D.plantas[id];if(o){Object.assign(o,f,{fecha:x.fecha});['fotoId','thumbId','fecha'].forEach(k=>marca('plantas/'+id,k));if(x.lat!=null&&!conUbic(o)){o.lat=x.lat;o.lon=x.lon;marca('plantas/'+id,'lat');marca('plantas/'+id,'lon')}aviso('Foto guardada');remoto()}}catch(x){aviso('No se pudo subir la foto. Inténtalo otra vez.')}}});
+document.addEventListener('input',e=>{const t=e.target;if(t.closest('#fp'))leeNP();if(t.dataset.p?.startsWith('plantas/')&&/^(nombre|especie)$/.test(t.dataset.r)&&/^#planta-/.test(location.hash))$('#cab').children[t.dataset.r=='nombre'?0:1].textContent=t.value});
+document.addEventListener('submit',e=>{if(e.target.id=='fp'&&!subiendo)guardaPlanta();
+ if(e.target.id=='fe'){const p=e.target.dataset.p;e.target.querySelectorAll(':checked').forEach(x=>{const o=D.plantas[x.value];if(o&&!enP(o,p)){o.parcelas=[...arr(o.parcelas),{p,n:'',nota:''}];marca('plantas/'+x.value,'parcelas')}});$('#dlg').close();pinta()}
+ if(e.target.dataset.f=='coord'){const id=e.target.dataset.id,o=D.plantas[id],v=$('#coord').value.trim();if(o&&v&&v==utmDe(o))return;const c=v?coords(v):[null,null];if(!c)return aviso('Coordenadas no válidas. Usa UTM, por ejemplo 19H 362180 E 6376950 N');[o.lat,o.lon]=c;marca('plantas/'+id,'lat');marca('plantas/'+id,'lon');pinta();aviso(v?'Ubicación guardada':'Ubicación quitada')}});
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,id=b.dataset.id,o=id&&D.plantas[id],q='plantas/'+id,[p]=ruta();
+ if(a=='nplanta'){np={nombre:'',descripcion:'',p:p||window.POINTER?.parcela()||'',n:'',c:'',ident:null};dlgPlanta()}
+ if(a=='asignar'){o.parcelas=[...arr(o.parcelas),{p:$('#asigna').value,n:'',nota:''}];marca(q,'parcelas');pinta()}
+ if(a=='sacap'){const an=copia(arr(o.parcelas));o.parcelas=an.filter(x=>x.p!=p);marca(q,'parcelas');pinta();aviso('Quitada de la parcela. Sigue en Pointer.',()=>{if(D.plantas[id]){D.plantas[id].parcelas=an;marca(q,'parcelas');pinta()}})}
+ if(a=='eligep'){$('#dlg').innerHTML=`<form id="fe" data-p="${p}"><h2>Agregar plantas de Pointer</h2><div>${plantas().filter(x=>!enP(x,p)).map(x=>`<div class="tarea"><label><input type="checkbox" value="${esc(x.id)}" id="e-${esc(x.id)}"><span class="mini">${pimg(x)}</span><span><b>${esc(x.nombre)}</b><br><i class="peq">${esc(x.especie)}</i></span></label></div>`).join('')}</div><div class="fila pie"><button type="button" data-a="cerrar">Cancelar</button><button class="pri">Agregar</button></div></form>`;$('#dlg').showModal()}
+ if(a=='borrap'){const v=copia(o);let vuelve=false;borra(q);location.hash='#pointer';aviso('Planta eliminada',async()=>{vuelve=true;await crea(q,v).catch(()=>{});pinta()});setTimeout(()=>{if(!vuelve&&!D.plantas[id]&&assets)[v.fotoId,v.thumbId].filter(Boolean).forEach(x=>assets.delete(x).catch(()=>{}))},12000)}
+ if(a=='ident'){const m=np;leeNP();b.disabled=true;b.textContent='Identificando…';$('#np-res').innerHTML='<p class="mut">Analizando la foto. Suele tardar entre 10 y 40 segundos.</p>';const c=coords(m.c)||[];let er='';try{m.ident=await identifica(m.x.blob,c[0],c[1])}catch(x){er=ERR[x?.code]||'No se pudo identificar. Inténtalo otra vez.'}if(np!==m||!$('#fp'))return;leeNP();if(!m.nombre&&m.ident?.especie)m.nombre=String(m.ident.comun||m.ident.especie).split(/[,;]/)[0].trim();if(subiendo)return;dlgPlanta();$('#np-err').textContent=er}
+ if(a=='reident'){b.disabled=true;b.textContent='Identificando…';try{const f=await fetch('/_blob/'+o.fotoId);if(!f.ok)throw 0;const r=await identifica(await f.blob(),o.lat,o.lon),n=D.plantas[id];if(!r.especie)aviso(r.nota||'No se reconoce una planta en la foto.');else if(n){const an=copia(n),c=camposId(r);Object.assign(n,c);Object.keys(c).forEach(k=>marca(q,k));pinta();aviso('Ficha actualizada con la identificación',()=>{const z=D.plantas[id];if(z){Object.keys(c).forEach(k=>{z[k]=an[k]??'';marca(q,k)});pinta()}});return}}catch(x){aviso(ERR[x?.code]||'No se pudo identificar. Inténtalo otra vez.')}pinta()}
+ if(a=='historia'){$('#dlg').innerHTML='<form><h2>Imagen para historia</h2><div class="hist" id="h-b"><p class="mut">Preparando la imagen…</p></div><p class="peq mut">Formato vertical de 1080 × 1920 para Instagram.</p><div class="fila pie"><button type="button" data-a="cerrar">Cerrar</button><button type="button" class="pri" id="h-d" disabled>Descargar</button></div></form>';$('#dlg').showModal();
+  try{const c=await historia(o),bl=await jpg(c,.93);if(!$('#h-b'))return;const im=new Image;im.src=URL.createObjectURL(bl);im.alt='Historia de '+o.nombre;$('#h-b').replaceChildren(im);const d=$('#h-d');if(!downloads){d.hidden=true;return}d.disabled=false;d.onclick=async()=>{d.disabled=true;try{await downloads.save({filename:(o.nombre||'planta').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w-]+/g,'_')+'_historia.jpg',data:bl})}catch(x){if(x?.code!='declined')aviso('No se pudo descargar. Mantén presionada la imagen para guardarla.')}d.disabled=false}}catch(x){if($('#h-b'))$('#h-b').innerHTML='<p class="err">No se pudo armar la imagen. Inténtalo otra vez.</p>'}}
+});
+async function historia(o){const im=new Image,lg=new Image;im.src='/_blob/'+o.fotoId;lg.src='logo.png';await Promise.all([im.decode(),lg.decode(),document.fonts.load('60px Titulos')]);
+ const W=1080,H=1920,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),AR='Arial,Helvetica,sans-serif',IW=816;x.imageSmoothingQuality='high';
+ const par=(t,w,n)=>{const r=[];let l='';for(const z of String(t||'').split(/\s+/).filter(Boolean)){const y=l?l+' '+z:z;if(l&&x.measureText(y).width>w){r.push(l);l=z}else l=y}if(l)r.push(l);if(r.length>n){r.length=n;while(r[n-1]&&x.measureText(r[n-1]+'…').width>w)r[n-1]=r[n-1].replace(/\s*\S+$/,'');r[n-1]+='…'}return r};
+ x.font='68px Titulos,Arial';const ti=par(o.nombre,IW,2);x.font='italic 42px '+AR;const es=par(o.especie,IW,2);x.font='34px '+AR;
+ const fi=[['Familia',o.familia,1],['Clima',o.clima,2],['Suelo',o.suelo,2]].filter(r=>r[1]).map(([k,v,n])=>[k,par(v,IW-160,n)]),de=par(o.descripcion,IW,3),h=60+ti.length*78+es.length*52+(fi.length?30:0)+fi.reduce((s,r)=>s+r[1].length*44+24,0)+(de.length?20+de.length*46:0)+44,y0=1640-h,ph=y0+140;
+ x.fillStyle='#1a1410';x.fillRect(0,0,W,H);const k=Math.max(W/im.naturalWidth,ph/im.naturalHeight),sw=W/k,sh=ph/k;x.drawImage(im,(im.naturalWidth-sw)/2,(im.naturalHeight-sh)/2,sw,sh,0,0,W,ph);x.save();x.beginPath();x.rect(0,ph,W,H);x.clip();x.strokeStyle='#e8731f55';x.lineWidth=2;curvas(800,1800,18,34).forEach(l=>{x.beginPath();l.forEach(q=>x.lineTo(...q));x.stroke()});x.restore();
+ x.fillStyle='#f4e9db';x.beginPath();x.roundRect(72,y0,W-144,h,28);x.fill();x.fillStyle='#e8731f';x.fillRect(132,y0,140,12);let y=y0+60;const L=132;
+ x.fillStyle='#1a1410';x.font='68px Titulos,Arial';ti.forEach(t=>{y+=68;x.fillText(t,L,y);y+=10});x.font='italic 42px '+AR;x.fillStyle='#a84608';es.forEach(t=>{y+=46;x.fillText(t,L,y);y+=6});if(fi.length)y+=30;
+ fi.forEach(([q,l])=>{x.fillStyle='#d9c8b4';x.fillRect(L,y,IW,2);y+=8;l.forEach((t,i)=>{y+=44;if(!i){x.font='bold 30px '+AR;x.fillStyle='#5b5148';x.fillText(q,L,y-6)}x.font='34px '+AR;x.fillStyle='#1a1410';x.fillText(t,L+160,y-6)});y+=16});
+ if(de.length)y+=20;x.font='36px '+AR;x.fillStyle='#1a1410';de.forEach(t=>{y+=46;x.fillText(t,L,y-8)});
+ x.drawImage(lg,240,1690,110,110);x.fillStyle='#fff';x.font='44px Titulos,Arial';x.fillText('GEOTRAZADOS',376,1742);x.fillStyle='#f08a3e';x.font='30px '+AR;x.fillText('@geotrazados.chile',376,1786);return c}
+
+/* Modo claro u oscuro */
+const tema=$('#tema'),SOL='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>',LUNA='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg>';
+const esOscuro=()=>{const r=document.documentElement;return r.classList.contains('oscuro')||!r.classList.contains('claro')&&(r.dataset.theme?r.dataset.theme=='dark':matchMedia('(prefers-color-scheme: dark)').matches)};
+function pintaTema(){const o=esOscuro(),t=o?'Cambiar a modo claro':'Cambiar a modo oscuro';tema.innerHTML=o?SOL:LUNA;tema.setAttribute('aria-label',t);tema.title=t}
+tema.onclick=()=>{const r=document.documentElement,o=esOscuro();r.classList.toggle('oscuro',!o);r.classList.toggle('claro',o);try{localStorage.geoTema=o?'claro':'oscuro'}catch(e){}pintaTema();window.POINTER?.dibuja()};
+try{const t=localStorage.geoTema;if(t=='claro'||t=='oscuro')document.documentElement.classList.add(t)}catch(e){}
+pintaTema();matchMedia('(prefers-color-scheme: dark)').addEventListener('change',pintaTema);new MutationObserver(pintaTema).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+/* Inicio */
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({draft,np:np&&{...np,x:null,ids:null,url:null},edit,ab:[...abiertas],pend:Object.fromEntries(Object.entries(dirty).filter(([p,s])=>(s.size||vuelo[p])&&doc(p)).map(([p,s])=>[p,Object.fromEntries([...s,...(vuelo[p]||[])].map(k=>[k,doc(p)[k]]))]))}));
+async function inicio(s={}){
+ edit=!!s.edit;abiertas=new Set(arr(s.ab));
+ const usa=n=>window.claude?.use?claude.use(n).catch(()=>null):Promise.resolve(null);
+ usa('assets').then(a=>{assets=a;if(a)remoto()});usa('sample').then(async a=>{const l=a&&await a.limits().catch(()=>null);if(l?.images){sample=a;np?($('#np-id')&&($('#np-id').hidden=!np.x)):remoto()}});usa('downloads').then(a=>{downloads=a;if(a)remoto()});usa('user').then(async u=>{dueno=!!u&&!!(await u.isOwner());$('#tools').children[2].hidden=!dueno;if(dueno){subPriv();remoto();usa('mcp').then(m=>{gm=m})}});
+ db=await usa('db');if(!db){falla='Aquí no se pueden abrir los datos guardados. Entra a esta página con tu cuenta.';return pinta()}
+ Object.keys(D).forEach(suscribe);subPriv();
+ if(s.draft||s.np||Object.keys(s.pend||{}).length){const t=setInterval(()=>{if(!Object.keys(D).every(k=>listo[k]))return;clearInterval(t);for(const [p,c] of Object.entries(s.pend||{}))if(doc(p))for(const [k,v] of Object.entries(c)){doc(p)[k]=v;marca(p,k)}pinta();if(s.draft&&!draft){draft=s.draft;dlgVisita()}else if(s.np&&!np){np=s.np;dlgPlanta()}},200)}
 }
-async function cargaOrto(){
- const b=db.storage.from('orto');
- const m=await b.download(uid+'/orto.json');if(m.error)return;
- const i=await b.download(uid+'/orto.img');if(i.error)return;
- const c=JSON.parse(await m.data.text());
- if(![c.sur,c.oeste,c.norte,c.este].every(Number.isFinite))return;
- if(ortoCapa){ortoCapa.remove();URL.revokeObjectURL(ortoCapa._url)}
- ortoCapa=L.imageOverlay(URL.createObjectURL(i.data),[[c.sur,c.oeste],[c.norte,c.este]]).addTo(mapa);
- if(!puntos.length)mapa.fitBounds(ortoCapa.getBounds());
+hot?.ready?hot.ready(d=>inicio(d||{})):inicio(hot?.data||{});
 }
-function limpia(){editando=null;$('#f').reset();$('#ft').textContent='Nuevo punto';$('#canc').hidden=true}
-
-async function sesion(s){
- const nuevo=s?.user?.id||null;
- $('#entrada').hidden=!!nuevo;$('#app').hidden=!nuevo;$('#salir').hidden=!nuevo;
- if(!nuevo){uid=null;puntos=[];if(mapa){capa.clearLayers();ortoCapa?.remove();ortoCapa=null}$('#lista').innerHTML='';return}
- if(nuevo==uid)return;uid=nuevo;aviso('');iniciaMapa();await carga();encuadra();cargaOrto();
-}
-
-if(!window.L||!window.supabase){aviso('No se pudo cargar la página completa. Revisa la conexión y recarga.')}
-else if(!CONFIG.url||!CONFIG.clave){aviso('Falta conectar la base de datos (archivo config.js).')}
-else{
- db=supabase.createClient(CONFIG.url,CONFIG.clave);
- db.auth.getSession().then(r=>sesion(r.data.session));
- /* diferido: llamar a la base dentro de este aviso puede bloquear la sesión */
- db.auth.onAuthStateChange((_,s)=>setTimeout(()=>sesion(s),0));
-}
-
-$('#fe').onsubmit=async e=>{e.preventDefault();aviso('Enviando…');
- const {error}=await db.auth.signInWithOtp({email:$('#correo').value.trim(),options:{emailRedirectTo:location.origin+location.pathname}});
- aviso(error?'No se pudo enviar: '+error.message:'Revisa tu correo y abre el enlace en este mismo equipo.')};
-$('#salir').onclick=()=>db.auth.signOut();
-$('#filtro').onchange=()=>{pinta();encuadra()};
-$('#ver').onclick=encuadra;
-$('#canc').onclick=limpia;
-
-$('#f').onsubmit=async e=>{e.preventDefault();
- const t=$('#utm').value.trim(),o=editando&&puntos.find(p=>p.id==editando);
- /* si no se tocó el texto, se conserva la posición exacta */
- const c=o&&t==UTM.txt(o.lat,o.lon)?[o.lat,o.lon]:UTM.lee(t),nombre=$('#nom').value.trim();
- if(!c)return aviso('Coordenadas no válidas. Ejemplo: 19H 362180 E 6376950 N');
- if(!nombre)return aviso('Ponle un nombre.');
- const fila={nombre,tipo:$('#tipo').value,nota:$('#nota').value.trim(),lat:c[0],lon:c[1]};
- const {error}=await(editando?db.from('puntos').update(fila).eq('id',editando):db.from('puntos').insert(fila));
- if(error)return aviso('No se pudo guardar: '+error.message);
- limpia();await carga();mapa.setView(c,19);aviso('Punto guardado.')};
-
-$('#lista').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const p=puntos.find(x=>x.id==b.dataset.id);if(!p)return;
- if(b.dataset.a=='ir'){mapa.setView([p.lat,p.lon],19);scrollTo({top:0,behavior:'smooth'})}
- if(b.dataset.a=='editar'){editando=p.id;$('#nom').value=p.nombre;$('#tipo').value=p.tipo;$('#utm').value=UTM.txt(p.lat,p.lon);$('#nota').value=p.nota;$('#ft').textContent='Editar punto';$('#canc').hidden=false;$('#f').scrollIntoView({behavior:'smooth'})}
- if(b.dataset.a=='borrar'){if(b.textContent!='¿Seguro?'){b.textContent='¿Seguro?';return}
-  const {error}=await db.from('puntos').delete().eq('id',p.id);if(error)return aviso('No se pudo quitar: '+error.message);
-  if(editando==p.id)limpia();await carga();aviso('Punto quitado.')}};
-
-$('#kml').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
- const x=new DOMParser().parseFromString(await f.text(),'application/xml'),nuevas=[];
- const igual=(a,b)=>a.nombre==b.nombre&&Math.abs(a.lat-b.lat)<1e-5&&Math.abs(a.lon-b.lon)<1e-5;
- for(const k of x.getElementsByTagName('Placemark')){
-  const c=k.getElementsByTagName('Point')[0]?.getElementsByTagName('coordinates')[0]?.textContent.trim().split(',').map(Number);
-  if(!c||!Number.isFinite(c[0])||!Number.isFinite(c[1])||Math.abs(c[1])>84||Math.abs(c[0])>180)continue;
-  const d=k.getElementsByTagName('description')[0]?.textContent.trim()||'';
-  const q={nombre:(k.getElementsByTagName('name')[0]?.textContent.trim()||'Sin nombre').slice(0,120),tipo:/^Planta\b/.test(d)?'planta':'lugar',nota:d.slice(0,2000),lat:c[1],lon:c[0]};
-  if(![...puntos,...nuevas].some(p=>igual(p,q)))nuevas.push(q)}
- if(!nuevas.length)return aviso('El archivo no trae puntos nuevos.');
- const {error}=await db.from('puntos').insert(nuevas);if(error)return aviso('No se pudo importar: '+error.message);
- await carga();encuadra();aviso(`${nuevas.length} ${nuevas.length==1?'punto importado':'puntos importados'}.`)};
-
-$('#exp').onclick=()=>{const x=s=>String(s).replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]));
- const k=`<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document>\n${visibles().map(p=>`<Placemark><name>${x(p.nombre)}</name><description>${x([p.tipo=='planta'?'Planta':'Lugar','UTM WGS84 '+UTM.txt(p.lat,p.lon),p.nota].filter(Boolean).join(' · '))}</description><Point><coordinates>${p.lon},${p.lat},0</coordinates></Point></Placemark>`).join('\n')}\n</Document></kml>`;
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([k],{type:'application/vnd.google-earth.kml+xml'}));a.download='pointer-geotrazados.kml';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
-
-$('#orto').onchange=async e=>{const l=[...e.target.files];e.target.value='';
- const meta=l.find(f=>/\.json$/i.test(f.name)),img=l.find(f=>/\.(webp|jpe?g|png)$/i.test(f.name));
- if(!meta||!img)return aviso('Elige los dos archivos a la vez: la imagen y el .json.');
- aviso('Subiendo la ortofoto…');const b=db.storage.from('orto');
- for(const [n,f,t] of [['orto.img',img,img.type],['orto.json',meta,'application/json']]){
-  const {error}=await b.upload(uid+'/'+n,f,{upsert:true,contentType:t});if(error)return aviso('No se pudo subir: '+error.message)}
- await cargaOrto();if(ortoCapa)mapa.fitBounds(ortoCapa.getBounds());aviso('Ortofoto guardada.')};
 </script>
+<script src="plano.js"></script>
+<script src="gestion.js"></script>
+<script src="negocio.js"></script>
+<script src="pointer.js"></script>
 </body>
 </html>
