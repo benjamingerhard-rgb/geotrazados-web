@@ -54,13 +54,26 @@ function ficha(respuestas){
  return {especie:m.especie,comun:m.comun,familia:m.familia,confianza:m.puntaje>=.6?'alta':m.puntaje>=.3?'media':'baja',
   rasgos:[],alternativas:todos.filter(x=>x.especie!==m.especie).slice(0,2).map(x=>({especie:x.especie,comun:x.comun,diferencia:'puntaje '+pc(x.puntaje)+' en '+x.fuente})),
   nota:m.fuente+' le asigna '+pc(m.puntaje)+'. Una foto de la flor, el fruto o la hoja de cerca ayuda a confirmar.'}}
+/* segunda fuente: GBIF (pública, sin clave). Verifica el nombre y cuenta registros a 50 km.
+   Las coordenadas se redondean (~10 km) antes de enviarlas. Si GBIF falla, la ficha sale igual. */
+async function gbif(especie,prompt){
+ const G='https://api.gbif.org/v1',pide=async u=>{const r=await fetch(G+u,{signal:AbortSignal.timeout(8000)});if(!r.ok)throw 0;return r.json()};
+ try{const m=await pide('/species/match?kingdom=Plantae&name='+encodeURIComponent(especie));
+  if(!m.speciesKey||!['EXACT','FUZZY'].includes(m.matchType))return 'no reconoce ese nombre; conviene revisarlo.';
+  let t=m.status==='SYNONYM'?'nombre aceptado: '+m.species+' ('+especie+' es un sinónimo).':'nombre verificado.';
+  const c=/lat (-?[\d.]+), lon (-?[\d.]+)/.exec(prompt||'');
+  if(c){const o=await pide('/occurrence/search?limit=0&taxonKey='+m.speciesKey+'&geoDistance='+(+c[1]).toFixed(1)+','+(+c[2]).toFixed(1)+',50km');
+   t+=o.count?' '+o.count.toLocaleString('es-CL')+(o.count==1?' registro':' registros')+' a menos de 50 km (incluye cultivadas).':' Sin registros a menos de 50 km: revisa la identificación.'}
+  return t}
+ catch(e){return 'no se pudo consultar ahora.'}}
 const sample={
  limits:async()=>({images:{}}),
- async json(_,o){let foto;try{foto=await aJpeg(o.images[0])}catch(e){throw {code:'image_rejected'}}
+ async json(prompt,o){let foto;try{foto=await aJpeg(o.images[0])}catch(e){throw {code:'image_rejected'}}
   const s=(await sb.auth.getSession()).data.session;let r;
   try{r=await (await fetch(CONFIG.correo,{method:'POST',body:JSON.stringify({accion:'planta',foto,token:s?.access_token})})).json()}
   catch(e){throw {code:'sin_respuesta'}}
-  if(!r.ok)throw {code:r.code,message:r.error};return ficha(r.respuestas)}
+  if(!r.ok)throw {code:r.code,message:r.error};
+  const f=ficha(r.respuestas);if(f.especie)f.gbif=await gbif(f.especie,prompt);return f}
 };
 window.claude={use:async n=>{await sesionLista;const s={db,assets,downloads,user,mcp:CONFIG.correo?correo:null,sample:CONFIG.correo?sample:null}[n];if(!s)throw new Error('no disponible');return s}};
 
