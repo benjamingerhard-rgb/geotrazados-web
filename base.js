@@ -44,7 +44,25 @@ const correo={
   if(!r.ok)throw {code:r.code,message:r.error};return r},
  describeTool:async()=>null,listTools:async()=>[]
 };
-window.claude={use:async n=>{await sesionLista;const s={db,assets,downloads,user,mcp:CONFIG.correo?correo:null}[n];if(!s)throw new Error('no disponible');return s}};
+/* plantas: el mismo script de Google consulta las fuentes; aquí se arma la ficha */
+const aJpeg=async blob=>{const i=await createImageBitmap(blob),k=Math.min(1,1280/Math.max(i.width,i.height)),c=document.createElement('canvas');
+ c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.85).split(',')[1]};
+function ficha(respuestas){
+ const todos=respuestas.flatMap(r=>r.candidatos.map(c=>({...c,fuente:r.fuente}))).sort((a,b)=>b.puntaje-a.puntaje),m=todos[0];
+ if(!m)return {especie:null,nota:'Las fuentes no reconocen una planta. Prueba con una foto más cercana de la hoja o la flor.'};
+ const pc=x=>Math.round(x*100)+' %';
+ return {especie:m.especie,comun:m.comun,familia:m.familia,confianza:m.puntaje>=.6?'alta':m.puntaje>=.3?'media':'baja',
+  rasgos:[],alternativas:todos.filter(x=>x.especie!==m.especie).slice(0,2).map(x=>({especie:x.especie,comun:x.comun,diferencia:'puntaje '+pc(x.puntaje)+' en '+x.fuente})),
+  nota:m.fuente+' le asigna '+pc(m.puntaje)+'. Una foto de la flor, el fruto o la hoja de cerca ayuda a confirmar.'}}
+const sample={
+ limits:async()=>({images:{}}),
+ async json(_,o){let foto;try{foto=await aJpeg(o.images[0])}catch(e){throw {code:'image_rejected'}}
+  const s=(await sb.auth.getSession()).data.session;let r;
+  try{r=await (await fetch(CONFIG.correo,{method:'POST',body:JSON.stringify({accion:'planta',foto,token:s?.access_token})})).json()}
+  catch(e){throw {code:'sin_respuesta'}}
+  if(!r.ok)throw {code:r.code,message:r.error};return ficha(r.respuestas)}
+};
+window.claude={use:async n=>{await sesionLista;const s={db,assets,downloads,user,mcp:CONFIG.correo?correo:null,sample:CONFIG.correo?sample:null}[n];if(!s)throw new Error('no disponible');return s}};
 
 /* Ortofoto privada para el mapa */
 let orto=null;
