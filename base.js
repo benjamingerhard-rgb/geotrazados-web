@@ -106,18 +106,32 @@ window.ORTO=()=>orto||=sesionLista.then(async()=>{
 
 /* ---- entrada ---- */
 const puerta=document.createElement('div');puerta.id='puerta';
-puerta.innerHTML=`<style>#puerta{position:fixed;inset:0;z-index:99999;background:#f4e9db;color:#1a1410;display:flex;align-items:flex-start;justify-content:center;padding:12vh 20px 20px;font:16px/1.45 system-ui,Arial,sans-serif}#puerta[hidden]{display:none}#puerta form{display:grid;gap:10px;width:100%;max-width:380px}#puerta h1{margin:0;color:#1a1410;font-size:26px}#puerta input,#puerta button{font:inherit;padding:11px 13px;border-radius:10px;border:1px solid #bda98f;background:#fff;color:#1a1410}#puerta button{background:#e8731f;border-color:#e8731f;font-weight:bold;cursor:pointer}#cuenta{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:18px 16px 110px}#cuenta label{position:relative}#cuenta input{position:absolute;inset:0;opacity:0;cursor:pointer}#cuenta p{width:100%;text-align:center;margin:0}</style>
-<form><h1>GEOTRAZADOS</h1><p>Escribe tu correo y te llegará un enlace para entrar.</p><input type="email" required autocomplete="email" placeholder="tu@correo.cl" aria-label="Correo"><button>Enviarme el enlace</button><p role="status"></p></form>`;
+puerta.innerHTML=`<style>#puerta{position:fixed;inset:0;z-index:99999;background:#f4e9db;color:#1a1410;display:flex;align-items:flex-start;justify-content:center;padding:12vh 20px 20px;font:16px/1.45 system-ui,Arial,sans-serif}#puerta[hidden]{display:none}#puerta form{display:grid;gap:10px;width:100%;max-width:380px}#puerta h1{margin:0;color:#1a1410;font-size:26px}#puerta input,#puerta button{font:inherit;padding:11px 13px;border-radius:10px;border:1px solid #bda98f;background:#fff;color:#1a1410}#puerta button{background:#e8731f;border-color:#e8731f;font-weight:bold;cursor:pointer}#cuenta{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:18px 16px 110px}#cuenta label{position:relative}#cuenta label input{position:absolute;inset:0;opacity:0;cursor:pointer}#cuenta p{width:100%;text-align:center;margin:0}#cuenta form{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;width:100%}#cuenta form[hidden]{display:none}#cuenta form input{font:inherit;padding:9px 12px;border-radius:10px;border:1px solid #bda98f;background:#fff;color:#1a1410}#puerta button.enlace{background:transparent;color:#1a1410;border-color:#bda98f;font-weight:normal}</style>
+<form><h1>GEOTRAZADOS</h1><p>Entra con tu clave. Si aún no tienes una, pide un enlace a tu correo.</p><input type="email" name="email" required autocomplete="username" placeholder="tu@correo.cl" aria-label="Correo"><input type="password" name="password" autocomplete="current-password" placeholder="Clave" aria-label="Clave"><button>Entrar</button><button type="button" class="enlace">Enviarme un enlace</button><p role="status"></p></form>`;
 document.body.append(puerta);
-puerta.querySelector('form').onsubmit=async e=>{e.preventDefault();const p=puerta.querySelector('[role=status]');p.textContent='Enviando…';
- const {error}=await sb.auth.signInWithOtp({email:puerta.querySelector('input').value.trim(),options:{emailRedirectTo:location.origin+location.pathname}});
- p.textContent=error?'No se pudo enviar: '+error.message:'Revisa tu correo y abre el enlace en este mismo equipo.'};
+const acceso=puerta.querySelector('form'),estado=t=>acceso.querySelector('[role=status]').textContent=t;
+acceso.onsubmit=async e=>{e.preventDefault();const password=acceso.password.value;
+ if(!password)return estado('Escribe tu clave, o toca "Enviarme un enlace".');
+ estado('Entrando…');
+ const {error}=await sb.auth.signInWithPassword({email:acceso.email.value.trim(),password});
+ estado(!error?'':/invalid login/i.test(error.message)?'Correo o clave incorrectos.':'No se pudo entrar: '+error.message)};
+acceso.querySelector('.enlace').onclick=async()=>{if(!acceso.email.reportValidity())return;estado('Enviando…');
+ const {error}=await sb.auth.signInWithOtp({email:acceso.email.value.trim(),options:{emailRedirectTo:location.origin+location.pathname}});
+ estado(!error?'Revisa tu correo y abre el enlace en este mismo equipo.':/rate limit/i.test(error.message)?'Se alcanzó el límite de correos por hora. Entra con tu clave o intenta más tarde.':'No se pudo enviar: '+error.message)};
 
 const cuenta=document.createElement('div');cuenta.id='cuenta';
-cuenta.innerHTML=`<label class="btn">Importar datos del artefacto<input type="file" accept=".json"></label><button type="button">Cerrar sesión</button><p class="peq" role="status"></p>`;
+cuenta.innerHTML=`<label class="btn">Importar datos del artefacto<input type="file" accept=".json"></label><button type="button" class="clave">Crear o cambiar clave</button><button type="button" class="salir">Cerrar sesión</button><form hidden><input type="password" name="nueva" required minlength="8" autocomplete="new-password" placeholder="Clave nueva (mínimo 8)" aria-label="Clave nueva"><input type="password" name="otra" required minlength="8" autocomplete="new-password" placeholder="Repite la clave" aria-label="Repite la clave"><button>Guardar clave</button></form><p class="peq" role="status"></p>`;
 document.body.append(cuenta);
-cuenta.querySelector('button').onclick=async()=>{await sb.auth.signOut();location.reload()};
+cuenta.querySelector('.salir').onclick=async()=>{await sb.auth.signOut();location.reload()};
 const dice=t=>cuenta.querySelector('[role=status]').textContent=t;
+const cambio=cuenta.querySelector('form');
+cuenta.querySelector('.clave').onclick=()=>{cambio.hidden=!cambio.hidden;cambio.reset();dice('')};
+cambio.onsubmit=async e=>{e.preventDefault();
+ if(cambio.nueva.value!==cambio.otra.value)return dice('Las dos claves no coinciden.');
+ dice('Guardando…');
+ const {error}=await sb.auth.updateUser({password:cambio.nueva.value});
+ if(error)return dice('No se pudo guardar la clave: '+error.message);
+ cambio.reset();cambio.hidden=true;dice('Clave guardada. La próxima vez puedes entrar con ella.')};
 
 /* Importa el archivo preparado desde el artefacto. No pisa lo que ya existe. */
 async function importa(f){
@@ -134,7 +148,7 @@ async function importa(f){
  const {error}=await sb.from('docs').upsert(filas,{onConflict:'owner,col,id',ignoreDuplicates:true});if(error)throw error;
  dice('Datos importados. Actualizando…');setTimeout(()=>location.reload(),900);
 }
-cuenta.querySelector('input').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)importa(f).catch(x=>dice('No se pudo importar: '+x.message))};
+cuenta.querySelector('label input').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)importa(f).catch(x=>dice('No se pudo importar: '+x.message))};
 
 /* ---- sesión ---- */
 const sw=navigator.serviceWorker;
