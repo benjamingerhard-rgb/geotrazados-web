@@ -10,7 +10,7 @@ async function saveFile(filename,data){const d=G.downloads();if(!d){toast('Las d
   try{await d.save({filename,data});toast('Archivo descargado');}catch(e){toast(e?.code==='declined'?'Descarga cancelada':'No se pudo descargar el archivo.');}}
 const A4W=841.89,A4H=595.28,OUTW=2339,OUTH=1654;
 const PL={id:null,p:'',nombre:'',foto:null,fotoId:null,sucio:false,img:null,W:0,H:0,pxm:4,cal:true,opx:0,opy:0,ox:1000,oy:1000,oz:1500,refTxt:'',orgTxt:'',
-  house:null,houseTxt:'CASA',view:'full',q:{x0:0,x1:0,y0:0,y1:0},step:'auto',
+  house:null,houseTxt:'CASA',view:'full',q:{x0:0,x1:0,y0:0,y1:0},step:'auto',orig:null,rot:0,norte:0,
   ctx:[null,null],ctxCap:['',''],ctxOn:true,corner:'br',mode:'',sp:[],drag:null,ready:false,
   d:{titulo:'',l1:'',l2:'',cliente:'',ubic:'',alt:'',fecha:'',lam:'1 / 1'}};
 
@@ -39,9 +39,13 @@ const UI=`
 <div class="pl-grid">
 <div class="pl-panel">
  <details open><summary>1 · Foto aérea</summary>
-  <label class="capture"><strong>Elegir foto aérea</strong><span>JPG o PNG, con el norte hacia arriba.</span><input id="plFile" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Elegir foto aérea"></label>
+  <label class="capture"><strong>Elegir foto aérea</strong><span>JPG o PNG. Si el norte no queda arriba, ajústalo aquí abajo.</span><input id="plFile" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Elegir foto aérea"></label>
   <button class="w1" id="plEx" style="margin-top:8px">Cargar ejemplo P14 Los Nogales</button>
   <p class="hint" id="plImgInfo"></p>
+  <label class="f" for="plRot">Girar la imagen (grados, a la derecha)</label><input type="range" id="plRotR" min="-180" max="180" step="1" aria-label="Girar la imagen" style="width:100%">
+  <div class="fila"><button type="button" data-giro="-90">⟲ 90°</button><input type="text" id="plRot" inputmode="decimal" style="width:6em"><button type="button" data-giro="90">⟳ 90°</button></div>
+  <label class="f" for="plNorte">Norte real (grados desde arriba, a la derecha)</label><div class="coord"><input type="text" id="plNorte" inputmode="decimal"><button type="button" id="plBtnNorth" data-mode="north">Marcar norte real</button></div>
+  <button type="button" class="w1" id="plEnderezar" style="margin-top:8px">Girar la foto para dejar el norte arriba</button>
  </details>
  <details open><summary>2 · Escala y coordenadas</summary>
   <label class="f" for="plPxm">Píxeles por metro</label><input type="text" id="plPxm" inputmode="decimal">
@@ -99,6 +103,7 @@ const UI=`
 
 const MODEHINT={origin:'Toca en la foto el punto que será el origen local.',scale:'Toca los dos extremos de una distancia conocida y escribe esa distancia en metros.',
   house:'Toca en la foto la casa o el punto que quieres rotular.',quad:'Arrastra sobre la foto para dibujar el cuadrante del zoom.',
+  north:'Toca un punto de la foto y luego otro que esté exactamente al norte del primero.',
   '':'Elige una herramienta para marcar sobre la foto. La grilla y el cuadrante se ven sobre la foto y en la lámina.'};
 let cv,out,cvx,oc;
 function mount(){
@@ -110,6 +115,9 @@ function mount(){
   $('plEx').hidden=true;
   $('plCtx1').onchange=e=>ctxFile(0,e);$('plCtx2').onchange=e=>ctxFile(1,e);
   document.querySelectorAll('#plan [data-mode]').forEach(b=>b.onclick=()=>setMode(PL.mode===b.dataset.mode?'':b.dataset.mode));
+  $('plRot').onchange=e=>{const n=num(e.target.value);if(!isNaN(n))gira(n);else setFields();};$('plRotR').onchange=e=>gira(Number(e.target.value));
+  document.querySelectorAll('#plan [data-giro]').forEach(b=>b.onclick=()=>gira(PL.rot+Number(b.dataset.giro)));
+  $('plEnderezar').onclick=()=>{if(!PL.img)return toast('Primero elige una foto aérea.');if(!PL.norte)return toast('Primero marca o escribe dónde está el norte.');gira(PL.rot-PL.norte);};
   $('plHouseDel').onclick=()=>{PL.house=null;refresh();};
   $('plan').querySelector('.pl-panel').addEventListener('input',onField);
   $('plan').querySelector('.pl-panel').addEventListener('change',onField);
@@ -124,6 +132,7 @@ function setFields(){
   const s=(id,v)=>{$(id).value=v;};s('plNombre',PL.nombre);lista();
   s('plPxm',fm(PL.pxm,2).replace(/,?0+$/,''));s('plOx',PL.ox);s('plOy',PL.oy);s('plOz',PL.oz);s('plRef',PL.refTxt);s('plOrgTxt',PL.orgTxt);
   s('plX0',PL.q.x0);s('plX1',PL.q.x1);s('plY0',PL.q.y0);s('plY1',PL.q.y1);s('plStep',PL.step);s('plHouseTxt',PL.houseTxt);
+  s('plRot',fm(PL.rot,1).replace(/,0$/,''));s('plRotR',Math.round(PL.rot));s('plNorte',fm(PL.norte,1).replace(/,0$/,''));
   s('plCap1',PL.ctxCap[0]);s('plCap2',PL.ctxCap[1]);s('plCorner',PL.corner);$('plCtxOn').checked=PL.ctxOn;
   s('plTitulo',PL.d.titulo);s('plL1',PL.d.l1);s('plL2',PL.d.l2);s('plCliente',PL.d.cliente);s('plUbic',PL.d.ubic);s('plAlt',PL.d.alt);s('plFecha',PL.d.fecha);s('plLam',PL.d.lam);
   $('plVFull').checked=PL.view==='full';$('plVZoom').checked=PL.view==='zoom';
@@ -131,6 +140,7 @@ function setFields(){
 function readFields(){
   const p=num($('plPxm').value);if(p>0)PL.pxm=p;
   const ox=num($('plOx').value),oy=num($('plOy').value),oz=num($('plOz').value);if(!isNaN(ox))PL.ox=ox;if(!isNaN(oy))PL.oy=oy;if(!isNaN(oz))PL.oz=oz;
+  const nt=num($('plNorte').value);if(!isNaN(nt))PL.norte=norm(nt);
   PL.refTxt=$('plRef').value.trim();PL.orgTxt=$('plOrgTxt').value.trim();
   const q=[num($('plX0').value),num($('plX1').value),num($('plY0').value),num($('plY1').value)];
   if(q.every(v=>!isNaN(v))&&q[1]>q[0]&&q[3]>q[2])PL.q={x0:q[0],x1:q[1],y0:q[2],y1:q[3]};
@@ -152,11 +162,31 @@ function info(){
 }
 
 /* ---------- Carga ---------- */
+/* giro y norte: PL.orig es la foto tal como se subió; PL.img es la girada, sobre la que se marca */
+const norm=a=>((a+180)%360+360)%360-180;
+function girada(img,g){
+  if(!g)return img;const w=img.naturalWidth||img.width,h=img.naturalHeight||img.height,a=g*Math.PI/180,co=Math.abs(Math.cos(a)),si=Math.abs(Math.sin(a)),k=document.createElement('canvas');
+  k.width=Math.round(w*co+h*si);k.height=Math.round(w*si+h*co);const c=k.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,k.width,k.height);c.translate(k.width/2,k.height/2);c.rotate(a);c.drawImage(img,-w/2,-h/2);return k;
+}
+function pon(img){PL.img=img;PL.W=img.naturalWidth||img.width;PL.H=img.naturalHeight||img.height;cv.width=PL.W;cv.height=PL.H;}
+function gira(g){
+  if(!PL.img){setFields();return toast('Primero elige una foto aérea.');}
+  g=norm(g);const d=g-PL.rot;if(!d)return setFields();
+  const a=d*Math.PI/180,W0=PL.W,H0=PL.H,q=PL.q,esq=[[q.x0,q.y0],[q.x1,q.y0],[q.x1,q.y1],[q.x0,q.y1]].map(p=>toP(p[0],p[1]));
+  PL.rot=g;PL.norte=norm(PL.norte+d);pon(girada(PL.orig,g));
+  const m=(x,y)=>[PL.W/2+(x-W0/2)*Math.cos(a)-(y-H0/2)*Math.sin(a),PL.H/2+(x-W0/2)*Math.sin(a)+(y-H0/2)*Math.cos(a)];
+  [PL.opx,PL.opy]=m(PL.opx,PL.opy);
+  if(PL.house){const [px,py]=m(PL.house.px,PL.house.py);PL.house={px,py};}
+  const n=esq.map(p=>toL(...m(p[0],p[1]))),X=n.map(p=>p[0]),Y=n.map(p=>p[1]);
+  PL.q={x0:Math.round(Math.min(...X)),x1:Math.round(Math.max(...X)),y0:Math.round(Math.min(...Y)),y1:Math.round(Math.max(...Y))};
+  PL.sp=[];refresh();
+}
 function setImage(img,example){
-  PL.img=img;PL.W=img.naturalWidth||img.width;PL.H=img.naturalHeight||img.height;
+  PL.orig=img;if(!example){PL.rot=0;PL.norte=0;}
+  pon(girada(img,PL.rot));
   if(!example){PL.opx=PL.W/2;PL.opy=PL.H/2;PL.pxm=4;PL.cal=false;PL.house=null;PL.view='full';
     PL.q={x0:PL.ox-50,x1:PL.ox+50,y0:PL.oy-45,y1:PL.oy+45};}
-  PL.ready=true;cv.width=PL.W;cv.height=PL.H;refresh();
+  PL.ready=true;refresh();
 }
 async function loadExample(){
   const b=$('plEx');b.disabled=true;
@@ -192,6 +222,12 @@ function pDown(e){
       if(m>0&&d>3){PL.pxm=d/m;PL.cal=true;setMode('');refresh();toast('Escala calibrada: '+fm(PL.pxm,2)+' px por metro');}
       else{toast('Escribe primero la distancia real en metros y vuelve a marcar.');PL.sp=[];drawSrc();}
     }else drawSrc();
+  }else if(PL.mode==='north'){
+    PL.sp.push(p);
+    if(PL.sp.length===2){const dx=PL.sp[1][0]-PL.sp[0][0],dy=PL.sp[1][1]-PL.sp[0][1];
+      if(Math.hypot(dx,dy)>3){PL.norte=norm(Math.round(Math.atan2(dx,-dy)*1800/Math.PI)/10);setMode('');refresh();toast('Norte real marcado: '+fm(PL.norte,1)+'°');}
+      else{PL.sp.pop();drawSrc();}
+    }else drawSrc();
   }else if(PL.mode==='quad'){PL.drag={a:p,b:p};cv.setPointerCapture(e.pointerId);drawSrc();}
 }
 function pMove(e){if(PL.drag){PL.drag.b=evPx(e);drawSrc();}}
@@ -226,6 +262,8 @@ function drawSrc(){
   c.strokeStyle='#ffd400';c.lineWidth=2*ls;const r=9*ls;
   c.beginPath();c.moveTo(PL.opx-r,PL.opy);c.lineTo(PL.opx+r,PL.opy);c.moveTo(PL.opx,PL.opy-r);c.lineTo(PL.opx,PL.opy+r);c.stroke();c.beginPath();c.arc(PL.opx,PL.opy,r*.45,0,7);c.stroke();
   if(PL.house){c.strokeStyle='#e61919';c.lineWidth=3*ls;c.beginPath();c.arc(PL.house.px,PL.house.py,16*ls,0,7);c.stroke();}
+  // norte real
+  if(PL.norte){c.save();c.translate(W-30*ls,34*ls);c.rotate(PL.norte*Math.PI/180);c.fillStyle='#ffd400';c.strokeStyle='#000';c.lineWidth=ls;c.beginPath();c.moveTo(0,-20*ls);c.lineTo(-8*ls,12*ls);c.lineTo(0,5*ls);c.lineTo(8*ls,12*ls);c.closePath();c.fill();c.stroke();c.restore();}
   // calibración y arrastre
   if(PL.sp.length){c.fillStyle='#00e5ff';c.strokeStyle='#00e5ff';c.lineWidth=2*ls;PL.sp.forEach(p=>{c.beginPath();c.arc(p[0],p[1],5*ls,0,7);c.fill();});}
   if(PL.drag){const {a,b:bb}=PL.drag;c.strokeStyle='#ffd400';c.lineWidth=2*ls;c.setLineDash([8*ls,5*ls]);c.strokeRect(a[0],a[1],bb[0]-a[0],bb[1]-a[1]);c.setLineDash([]);}
@@ -289,10 +327,10 @@ function drawLamina(c,Wpx){
   const notes=['Sistema de coordenadas local (x, y, z) en metros.',
     `Origen (${PL.ox}, ${PL.oy}, ${PL.oz})${PL.orgTxt?' = '+PL.orgTxt:''}.`,
     `Escala${PL.refTxt?' calculada con '+PL.refTxt:''}: 1 px ≈ ${fm(1/PL.pxm,2)} m.`+(PL.cal?'':' Sin calibrar.')];
-  const bb=bounds();notes.push(`La foto cubre ≈ ${fm(bb.x1-bb.x0,0)} × ${fm(bb.y1-bb.y0,0)} m.`);
+  notes.push(`La foto cubre ≈ ${fm((PL.orig.naturalWidth||PL.orig.width)/PL.pxm,0)} × ${fm((PL.orig.naturalHeight||PL.orig.height)/PL.pxm,0)} m.`);
   if(zoom)notes.push(`Cuadrante: ${fm(vw,0)} × ${fm(vh,0)} m, extraído de la foto aérea.`);
   if(PL.house&&!inside(hX,hY))notes.push(`${PL.houseTxt||'La casa'} (X ${fm(hX,0)}, Y ${fm(hY,0)}) queda fuera del cuadrante.`);
-  notes.push(`Grilla cada ${st} m. Norte hacia arriba. Referencial, sin topografía.`);
+  notes.push(`Grilla cada ${st} m. ${PL.norte?`Norte real según flecha (${fm(PL.norte,1).replace(/,0$/,'')}° desde la vertical).`:'Norte hacia arriba.'} Referencial, sin topografía.`);
   const side=IW<=500&&(IX-56)>=110;
   const nw=side?IX-24-32:196;
   c.font=`5.8px ${FF}`;const nl=[];notes.forEach((s,i)=>wrapLines(c,s,nw-10,9).forEach(w=>nl.push([w,i===0])));
@@ -308,7 +346,7 @@ function drawLamina(c,Wpx){
   const bl=nb*M2PT,bx0=sx+10,by0=sy+(side?36:30);
   for(let i=0;i<2;i++){c.fillStyle=i?'#fff':DARK;c.strokeStyle=DARK;c.lineWidth=.6;c.fillRect(bx0+i*bl/2,by0,bl/2,5);c.strokeRect(bx0+i*bl/2,by0,bl/2,5);}
   [0,nb/2,nb].forEach((m,i)=>T(bx0+i*bl/2,by0+14,fm(m,m%1?1:0),'normal',6,DARK,'center'));T(bx0+bl+7,by0+14,'m','normal',6);
-  const nx2=sx+sw-18,ny2=sy+(side?37:26);c.fillStyle=DARK;c.beginPath();c.moveTo(nx2,ny2-17);c.lineTo(nx2-6,ny2+8);c.lineTo(nx2,ny2+3);c.lineTo(nx2+6,ny2+8);c.closePath();c.fill();T(nx2,ny2+18,'N','bold',8,DARK,'center');
+  const nx2=sx+sw-(PL.norte?25:18),ny2=sy+(side?37:26);c.save();c.translate(nx2,ny2);c.rotate(PL.norte*Math.PI/180);c.translate(-nx2,-ny2);c.fillStyle=DARK;c.beginPath();c.moveTo(nx2,ny2-17);c.lineTo(nx2-6,ny2+8);c.lineTo(nx2,ny2+3);c.lineTo(nx2+6,ny2+8);c.closePath();c.fill();c.restore();{const t=PL.norte*Math.PI/180;T(nx2-15*Math.sin(t),ny2+15*Math.cos(t)+3,'N','bold',8,DARK,'center');}
   // fotos de contexto
   if(ctxs.length){
     const PW=Math.min(170,IW*.3),gap=14;const hs=ctxs.map(o=>PW*o.m.h/o.m.w),tot=hs.reduce((a,b)=>a+b,0)+gap*ctxs.length+8;
@@ -343,7 +381,7 @@ async function download(kind){
 }
 
 /* ---------- Guardar y abrir ---------- */
-const BASE=JSON.stringify({pxm:4,cal:false,opx:0,opy:0,ox:1000,oy:1000,oz:1500,refTxt:'',orgTxt:'',house:null,houseTxt:'CASA',view:'full',q:{x0:0,x1:0,y0:0,y1:0},step:'auto',ctxCap:['',''],ctxOn:true,corner:'br',d:{titulo:'',l1:'',l2:'',cliente:'',ubic:'',alt:'',fecha:'',lam:'1 / 1'}});
+const BASE=JSON.stringify({pxm:4,cal:false,opx:0,opy:0,ox:1000,oy:1000,oz:1500,refTxt:'',orgTxt:'',house:null,houseTxt:'CASA',view:'full',q:{x0:0,x1:0,y0:0,y1:0},step:'auto',rot:0,norte:0,ctxCap:['',''],ctxOn:true,corner:'br',d:{titulo:'',l1:'',l2:'',cliente:'',ubic:'',alt:'',fecha:'',lam:'1 / 1'}});
 const CAMPOS=Object.keys(JSON.parse(BASE));
 let ocupado=false,turno=0;
 function estado(t){if($('plEst'))$('plEst').textContent=t||(!PL.img?'Elige una foto aérea para empezar.':PL.sucio?'Hay cambios sin guardar.':PL.id?'Plano guardado.':'Sin guardar.');}
@@ -353,7 +391,7 @@ function lista(){
   $('plAbrir').innerHTML=`<option value="">${l.length?'Elige un plano…':'Aún no hay planos guardados'}</option>`+l.map(([id,o])=>`<option value="${e(id)}" ${id===PL.id?'selected':''}>${e([o.nombre,G.D.portafolios[o.p]?.nombre].filter(Boolean).join(' · '))}</option>`).join('');
   $('plParc').innerHTML=G.opP(PL.p,'Sin asignar');
 }
-function limpia(){const c=oc;Object.assign(PL,JSON.parse(BASE),{id:null,p:'',nombre:'',foto:null,fotoId:null,img:null,W:0,H:0,ctx:[null,null],ready:false,sp:[],drag:null});cv.width=1024;cv.height=360;cvx.fillStyle='#1a1410';cvx.fillRect(0,0,1024,360);cvx.fillStyle='#f4e9db';cvx.font='bold 34px Arial';cvx.textAlign='center';cvx.fillText('Elige una foto aérea',512,190);cvx.textAlign='left';c.setTransform(1,0,0,1,0,0);c.fillStyle='#fff';c.fillRect(0,0,OUTW,OUTH);}
+function limpia(){const c=oc;Object.assign(PL,JSON.parse(BASE),{id:null,p:'',nombre:'',foto:null,fotoId:null,img:null,orig:null,W:0,H:0,ctx:[null,null],ready:false,sp:[],drag:null});cv.width=1024;cv.height=360;cvx.fillStyle='#1a1410';cvx.fillRect(0,0,1024,360);cvx.fillStyle='#f4e9db';cvx.font='bold 34px Arial';cvx.textAlign='center';cvx.fillText('Elige una foto aérea',512,190);cvx.textAlign='left';c.setTransform(1,0,0,1,0,0);c.fillStyle='#fff';c.fillRect(0,0,OUTW,OUTH);}
 function siguro(f){ // no perder cambios sin guardar
   if(!PL.sucio||!PL.img)return f();
   const d=$('dlg');d.innerHTML='<form><h2>Hay cambios sin guardar</h2><p>Si continúas, se pierden los cambios del plano actual.</p><div class="fila pie"><button type="button" data-a="cerrar">Seguir editando</button><button type="button" class="pri" id="plSi">Continuar</button></div></form>';d.showModal();$('plSi').onclick=()=>{d.close();f();};
