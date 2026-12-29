@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GEOTRAZADOS</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.45 system-ui,Arial,sans-serif;background:#f4e9db;color:#1a1410}
+header{background:#1a1410;color:#fff;padding:12px 16px;border-bottom:4px solid #e8731f;display:flex;gap:12px;align-items:center;justify-content:space-between}
+h1{margin:0;font-size:22px}header p{margin:0;color:#f08a3e;font-size:14px}
+[hidden]{display:none!important}
+#mapa{height:62vh;min-height:320px;background:#2b2520}
+main{max-width:760px;margin:0 auto;padding:14px 16px 40px;display:grid;gap:14px}
+button,input,select,textarea,.btn{font:inherit;border-radius:10px;border:1px solid #bda98f;padding:9px 13px;background:#fff;color:#1a1410;min-height:44px}
+button,.btn{cursor:pointer;font-weight:bold}button.pri{background:#e8731f;border-color:#e8731f}
+.fila{display:flex;flex-wrap:wrap;gap:8px}
+form{display:grid;gap:8px}
+ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+li{background:#fff;border-radius:12px;padding:10px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+li>button.ir{flex:1;min-width:180px;text-align:left;border:0;padding:0;font-weight:normal}
+li b{display:block}.utm{font-variant-numeric:tabular-nums;font-size:14px}
+.peq{font-size:14px;color:#5b5148;margin:0}
+#msg{font-weight:bold;margin:0;padding:8px 16px}#msg:empty{display:none}
+label.btn{position:relative}label.btn input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.leaflet-tooltip{font-weight:bold}
+</style>
+</head>
+<body>
+<header><div><h1>GEOTRAZADOS</h1><p>Pointer · UTM WGS84</p></div><button type="button" id="salir" hidden>Salir</button></header>
+<p id="msg" role="status"></p>
+
+<main id="entrada" hidden>
+<h2>Entrar</h2>
+<p>Escribe tu correo y te llegará un enlace para entrar. No hay contraseña.</p>
+<form id="fe"><input id="correo" type="email" required autocomplete="email" aria-label="Correo" placeholder="tu@correo.cl"><button class="pri">Enviarme el enlace</button></form>
+</main>
+
+<div id="app" hidden>
+<div id="mapa" aria-label="Mapa satelital con tus puntos"></div>
+<main>
+<div class="fila">
+<select id="filtro" aria-label="Filtrar"><option value="">Todos los puntos</option><option value="planta">Plantas</option><option value="lugar">Lugares</option></select>
+<button type="button" id="ver">Ver todos</button>
+</div>
+<form id="f">
+<h2 id="ft">Nuevo punto</h2>
+<input id="nom" required maxlength="120" aria-label="Nombre" placeholder="Nombre">
+<select id="tipo" aria-label="Tipo"><option value="lugar">Lugar</option><option value="planta">Planta</option></select>
+<input id="utm" required aria-label="Coordenadas UTM WGS84" placeholder="19H 362180 E 6376950 N">
+<textarea id="nota" rows="2" maxlength="2000" aria-label="Nota" placeholder="Nota (opcional)"></textarea>
+<p class="peq">Toca el mapa para llenar las coordenadas.</p>
+<div class="fila"><button class="pri">Guardar punto</button><button type="button" id="canc" hidden>Cancelar edición</button></div>
+</form>
+<ul id="lista"></ul>
+<h2>Importar y exportar</h2>
+<div class="fila">
+<label class="btn">Importar KML<input type="file" id="kml" accept=".kml"></label>
+<button type="button" id="exp">Exportar KML</button>
+<label class="btn">Subir ortofoto<input type="file" id="orto" accept=".webp,.jpg,.jpeg,.png,.json" multiple></label>
+</div>
+<p class="peq">La ortofoto se sube con sus dos archivos: la imagen y el .json que indica dónde va. Queda privada.</p>
+</main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="utm.js"></script>
+<script src="config.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const aviso=t=>$('#msg').textContent=t||'';
+let db,uid=null,puntos=[],mapa,capa,ortoCapa=null,editando=null;
+
+function iniciaMapa(){
+ if(mapa)return mapa.invalidateSize();
+ mapa=L.map('mapa',{maxZoom:22}).setView([-32.7326,-70.4774],17);
+ L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+  {maxNativeZoom:18,maxZoom:22,attribution:'Imagen © Esri, Maxar, Earthstar Geographics y la comunidad GIS'}).addTo(mapa);
+ L.control.scale({imperial:false,position:'topright'}).addTo(mapa);
+ capa=L.layerGroup().addTo(mapa);
+ mapa.on('click',e=>{$('#utm').value=UTM.txt(e.latlng.lat,e.latlng.lng);aviso('Coordenadas copiadas al formulario.')});
+}
+const visibles=()=>puntos.filter(p=>!$('#filtro').value||p.tipo==$('#filtro').value);
+const encuadra=()=>{const l=visibles();if(l.length)mapa.fitBounds(l.map(p=>[p.lat,p.lon]),{padding:[50,50],maxZoom:19})};
+function pinta(){
+ capa.clearLayers();const l=visibles();
+ l.forEach(p=>L.circleMarker([p.lat,p.lon],{radius:9,color:'#fff',weight:3,fillColor:p.tipo=='planta'?'#3f7d3a':'#e8731f',fillOpacity:1}).addTo(capa)
+  .bindTooltip(esc(p.nombre),{permanent:true,direction:'top',offset:[0,-8]})
+  .bindPopup(`<b>${esc(p.nombre)}</b><br>${esc(UTM.txt(p.lat,p.lon))}${p.nota?'<br>'+esc(p.nota):''}`));
+ $('#lista').innerHTML=l.map(p=>`<li><button type="button" class="ir" data-a="ir" data-id="${esc(p.id)}"><b>${esc(p.nombre)}</b><span class="peq">${p.tipo=='planta'?'Planta':'Lugar'}</span><br><span class="utm">${esc(UTM.txt(p.lat,p.lon))}</span></button><button type="button" data-a="editar" data-id="${esc(p.id)}">Editar</button><button type="button" data-a="borrar" data-id="${esc(p.id)}">Quitar</button></li>`).join('')||'<li>Todavía no hay puntos.</li>';
+}
+async function carga(){
+ const {data,error}=await db.from('puntos').select('*').order('nombre');
+ if(error)return aviso('No se pudieron leer los puntos: '+error.message);
+ puntos=data;pinta();
+}
+async function cargaOrto(){
+ const b=db.storage.from('orto');
+ const m=await b.download(uid+'/orto.json');if(m.error)return;
+ const i=await b.download(uid+'/orto.img');if(i.error)return;
+ const c=JSON.parse(await m.data.text());
+ if(![c.sur,c.oeste,c.norte,c.este].every(Number.isFinite))return;
+ if(ortoCapa){ortoCapa.remove();URL.revokeObjectURL(ortoCapa._url)}
+ ortoCapa=L.imageOverlay(URL.createObjectURL(i.data),[[c.sur,c.oeste],[c.norte,c.este]]).addTo(mapa);
+ if(!puntos.length)mapa.fitBounds(ortoCapa.getBounds());
+}
+function limpia(){editando=null;$('#f').reset();$('#ft').textContent='Nuevo punto';$('#canc').hidden=true}
+
+async function sesion(s){
+ const nuevo=s?.user?.id||null;
+ $('#entrada').hidden=!!nuevo;$('#app').hidden=!nuevo;$('#salir').hidden=!nuevo;
+ if(!nuevo){uid=null;puntos=[];if(mapa){capa.clearLayers();ortoCapa?.remove();ortoCapa=null}$('#lista').innerHTML='';return}
+ if(nuevo==uid)return;uid=nuevo;aviso('');iniciaMapa();await carga();encuadra();cargaOrto();
+}
+
+if(!window.L||!window.supabase){aviso('No se pudo cargar la página completa. Revisa la conexión y recarga.')}
+else if(!CONFIG.url||!CONFIG.clave){aviso('Falta conectar la base de datos (archivo config.js).')}
+else{
+ db=supabase.createClient(CONFIG.url,CONFIG.clave);
+ db.auth.getSession().then(r=>sesion(r.data.session));
+ /* diferido: llamar a la base dentro de este aviso puede bloquear la sesión */
+ db.auth.onAuthStateChange((_,s)=>setTimeout(()=>sesion(s),0));
+}
+
+$('#fe').onsubmit=async e=>{e.preventDefault();aviso('Enviando…');
+ const {error}=await db.auth.signInWithOtp({email:$('#correo').value.trim(),options:{emailRedirectTo:location.origin+location.pathname}});
+ aviso(error?'No se pudo enviar: '+error.message:'Revisa tu correo y abre el enlace en este mismo equipo.')};
+$('#salir').onclick=()=>db.auth.signOut();
+$('#filtro').onchange=()=>{pinta();encuadra()};
+$('#ver').onclick=encuadra;
+$('#canc').onclick=limpia;
+
+$('#f').onsubmit=async e=>{e.preventDefault();
+ const t=$('#utm').value.trim(),o=editando&&puntos.find(p=>p.id==editando);
+ /* si no se tocó el texto, se conserva la posición exacta */
+ const c=o&&t==UTM.txt(o.lat,o.lon)?[o.lat,o.lon]:UTM.lee(t),nombre=$('#nom').value.trim();
+ if(!c)return aviso('Coordenadas no válidas. Ejemplo: 19H 362180 E 6376950 N');
+ if(!nombre)return aviso('Ponle un nombre.');
+ const fila={nombre,tipo:$('#tipo').value,nota:$('#nota').value.trim(),lat:c[0],lon:c[1]};
+ const {error}=await(editando?db.from('puntos').update(fila).eq('id',editando):db.from('puntos').insert(fila));
+ if(error)return aviso('No se pudo guardar: '+error.message);
+ limpia();await carga();mapa.setView(c,19);aviso('Punto guardado.')};
+
+$('#lista').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const p=puntos.find(x=>x.id==b.dataset.id);if(!p)return;
+ if(b.dataset.a=='ir'){mapa.setView([p.lat,p.lon],19);scrollTo({top:0,behavior:'smooth'})}
+ if(b.dataset.a=='editar'){editando=p.id;$('#nom').value=p.nombre;$('#tipo').value=p.tipo;$('#utm').value=UTM.txt(p.lat,p.lon);$('#nota').value=p.nota;$('#ft').textContent='Editar punto';$('#canc').hidden=false;$('#f').scrollIntoView({behavior:'smooth'})}
+ if(b.dataset.a=='borrar'){if(b.textContent!='¿Seguro?'){b.textContent='¿Seguro?';return}
+  const {error}=await db.from('puntos').delete().eq('id',p.id);if(error)return aviso('No se pudo quitar: '+error.message);
+  if(editando==p.id)limpia();await carga();aviso('Punto quitado.')}};
+
+$('#kml').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+ const x=new DOMParser().parseFromString(await f.text(),'application/xml'),nuevas=[];
+ const igual=(a,b)=>a.nombre==b.nombre&&Math.abs(a.lat-b.lat)<1e-5&&Math.abs(a.lon-b.lon)<1e-5;
+ for(const k of x.getElementsByTagName('Placemark')){
+  const c=k.getElementsByTagName('Point')[0]?.getElementsByTagName('coordinates')[0]?.textContent.trim().split(',').map(Number);
+  if(!c||!Number.isFinite(c[0])||!Number.isFinite(c[1])||Math.abs(c[1])>84||Math.abs(c[0])>180)continue;
+  const d=k.getElementsByTagName('description')[0]?.textContent.trim()||'';
+  const q={nombre:(k.getElementsByTagName('name')[0]?.textContent.trim()||'Sin nombre').slice(0,120),tipo:/^Planta\b/.test(d)?'planta':'lugar',nota:d.slice(0,2000),lat:c[1],lon:c[0]};
+  if(![...puntos,...nuevas].some(p=>igual(p,q)))nuevas.push(q)}
+ if(!nuevas.length)return aviso('El archivo no trae puntos nuevos.');
+ const {error}=await db.from('puntos').insert(nuevas);if(error)return aviso('No se pudo importar: '+error.message);
+ await carga();encuadra();aviso(`${nuevas.length} ${nuevas.length==1?'punto importado':'puntos importados'}.`)};
+
+$('#exp').onclick=()=>{const x=s=>String(s).replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]));
+ const k=`<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document>\n${visibles().map(p=>`<Placemark><name>${x(p.nombre)}</name><description>${x([p.tipo=='planta'?'Planta':'Lugar','UTM WGS84 '+UTM.txt(p.lat,p.lon),p.nota].filter(Boolean).join(' · '))}</description><Point><coordinates>${p.lon},${p.lat},0</coordinates></Point></Placemark>`).join('\n')}\n</Document></kml>`;
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([k],{type:'application/vnd.google-earth.kml+xml'}));a.download='pointer-geotrazados.kml';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+
+$('#orto').onchange=async e=>{const l=[...e.target.files];e.target.value='';
+ const meta=l.find(f=>/\.json$/i.test(f.name)),img=l.find(f=>/\.(webp|jpe?g|png)$/i.test(f.name));
+ if(!meta||!img)return aviso('Elige los dos archivos a la vez: la imagen y el .json.');
+ aviso('Subiendo la ortofoto…');const b=db.storage.from('orto');
+ for(const [n,f,t] of [['orto.img',img,img.type],['orto.json',meta,'application/json']]){
+  const {error}=await b.upload(uid+'/'+n,f,{upsert:true,contentType:t});if(error)return aviso('No se pudo subir: '+error.message)}
+ await cargaOrto();if(ortoCapa)mapa.fitBounds(ortoCapa.getBounds());aviso('Ortofoto guardada.')};
+</script>
+</body>
+</html>
