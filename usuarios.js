@@ -45,6 +45,14 @@ async function avisa(u,clave,nueva){
   return !!r.ok}catch(e){return false}
 }
 
+/* mensaje para WhatsApp: sin la clave, que ya va en el correo */
+const mensaje=u=>['Hola'+(u.nombre?' '+u.nombre.split(/\s+/)[0]:'')+' 👋','',
+ 'Te creamos una cuenta en la plataforma *GEOTRAZADOS*.','',
+ '🔗 '+location.origin+location.pathname,
+ '👤 Usuario: '+u.correo,'',
+ 'La clave te llegó a ese correo (revisa también Spam). Al entrar puedes cambiarla al final de la página.','',
+ 'GEOTRAZADOS · Del terreno a la solución.'].join('\n');
+
 async function trae(){const {data,error}=await window.SB.from('miembros').select('*').order('correo');
  lista=error?[]:data;aviso=error?'Falta activar los perfiles en la base de datos.':aviso;pinta(true)}
 
@@ -69,7 +77,7 @@ function pinta(forzar){
  if(lista===null){s.innerHTML='<div class="sec"><h2>Usuarios y permisos</h2></div><p class="mut">Cargando…</p>';trae();return}
  s.innerHTML=`<div class="sec"><h2>Usuarios y permisos</h2>${editando===null?'<button class="pri" data-u="nuevo">Agregar usuario</button>':''}</div>
  ${aviso?`<p role="status" style="margin-bottom:10px">${esc(aviso)}</p>`:''}
- ${editando===null?(lista.length?lista.map(u=>`<div class="paso" style="margin-top:10px"><div><b>${esc(u.nombre||u.correo)}</b> · ${u.rol=='tecnico'?'Técnico':'Cliente'}${u.activo?'':' · desactivado'}<p class="peq mut">${esc(u.correo)} · ${u.parcelas.map(nombreP).map(esc).join(', ')||'sin parcelas'}</p></div><div class="fila"><button data-u="editar" data-c="" data-id="${esc(u.correo)}">Cambiar</button><button data-u="aviso" data-id="${esc(u.correo)}">Enviar clave nueva</button><button data-u="quitar" data-id="${esc(u.correo)}">Quitar</button></div></div>`).join(''):'<p class="mut">Todavía no hay usuarios además de ti.</p>'):formulario(lista.find(u=>u.correo==editando))}
+ ${editando===null?(lista.length?lista.map(u=>`<div class="paso" style="margin-top:10px"><div><b>${esc(u.nombre||u.correo)}</b> · ${u.rol=='tecnico'?'Técnico':'Cliente'}${u.activo?'':' · desactivado'}<p class="peq mut">${esc(u.correo)} · ${u.parcelas.map(nombreP).map(esc).join(', ')||'sin parcelas'}</p></div><div class="fila"><button data-u="editar" data-c="" data-id="${esc(u.correo)}">Cambiar</button><button data-u="wsp" data-id="${esc(u.correo)}">Copiar WhatsApp</button><button data-u="aviso" data-id="${esc(u.correo)}">Enviar clave nueva</button><button data-u="quitar" data-id="${esc(u.correo)}">Quitar</button></div></div>`).join(''):'<p class="mut">Todavía no hay usuarios además de ti.</p>'):formulario(lista.find(u=>u.correo==editando))}
  <p class="peq mut" style="margin-top:12px">Aquí se define qué puede ver y hacer cada correo. Al agregar a alguien se crea su cuenta y le llega la clave por correo. «Quitar» le corta el acceso a los datos.</p>`;
 }
 
@@ -79,6 +87,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-u]')
  if(a=='cancelar')editando=null;
  if(a=='aviso'){if(b.textContent!='Confirmar'){b.textContent='Confirmar';return}
   const u=lista.find(x=>x.correo==b.dataset.id);b.disabled=true;b.textContent='Enviando…';aviso=await darClave(u)}
+ if(a=='wsp'){const t=mensaje(lista.find(x=>x.correo==b.dataset.id));
+  try{await navigator.clipboard.writeText(t);aviso='Mensaje copiado. Pégalo en el chat de WhatsApp.'}catch(x){prompt('Copia el mensaje:',t)}}
  if(a=='quitar'){if(b.textContent!='Confirmar'){b.textContent='Confirmar';return}
   const {error}=await window.SB.from('miembros').delete().eq('correo',b.dataset.id);aviso=error?'No se pudo quitar.':'Usuario sin acceso.';return trae()}
  pinta(true)});
