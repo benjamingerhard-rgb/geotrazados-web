@@ -36,7 +36,15 @@ const assets={
 };
 const downloads={async save({filename,data}){const a=document.createElement('a');a.href=URL.createObjectURL(data instanceof Blob?data:new Blob([data]));a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}};
 const user={id:async()=>uid,isOwner:async()=>true};
-window.claude={use:async n=>{await sesionLista;const s={db,assets,downloads,user}[n];if(!s)throw new Error('no disponible');return s}};
+/* correo: un script de Google (correo.gs) envía desde el Gmail del dueño */
+const correo={
+ async callTool(_,__,a){const s=(await sb.auth.getSession()).data.session;let r;
+  try{r=await (await fetch(CONFIG.correo,{method:'POST',body:JSON.stringify({...a,token:s?.access_token})})).json()}
+  catch(e){throw {code:'sin_respuesta',message:'No hubo respuesta del script de Google'}}
+  if(!r.ok)throw {code:r.code,message:r.error};return r},
+ describeTool:async()=>null,listTools:async()=>[]
+};
+window.claude={use:async n=>{await sesionLista;const s={db,assets,downloads,user,mcp:CONFIG.correo?correo:null}[n];if(!s)throw new Error('no disponible');return s}};
 
 /* Ortofoto privada para el mapa */
 let orto=null;
