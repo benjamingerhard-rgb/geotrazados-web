@@ -66,6 +66,22 @@ async function gbif(especie,prompt){
    t+=o.count?' '+o.count.toLocaleString('es-CL')+(o.count==1?' registro':' registros')+' a menos de 50 km (incluye cultivadas).':' Sin registros a menos de 50 km: revisa la identificación.'}
   return t}
  catch(e){return 'no se pudo consultar ahora.'}}
+/* bibliografía: artículo de Wikipedia en español (CC BY-SA). Solo copia frases del artículo;
+   si no habla de clima o suelo, el campo queda vacío. */
+async function bibliografia(nombres){
+ for(const n of nombres.filter(Boolean))try{
+  const u='https://es.wikipedia.org/w/api.php?action=query&prop=extracts&explaintext=1&redirects=1&format=json&origin=*&titles='+encodeURIComponent(n);
+  const p=Object.values((await (await fetch(u,{signal:AbortSignal.timeout(8000)})).json()).query.pages)[0],t=p.extract||'';
+  if(t.length<200||/puede referirse a/i.test(t.slice(0,300)))continue;
+  const frases=x=>x.split('\n').filter(l=>!l.startsWith('=')).flatMap(l=>l.replace(/\u200b/g,'').split(/(?<=\.)\s+(?=[A-ZÁÉÍÓÚÑ])/)).map(f=>f.trim()).filter(f=>f.length>30&&f.length<500),
+   verbo=/prefier|toler|resist|sensible|exig|adapta|crece|vive|habita|requier|soporta|capaz/i,
+   toma=re=>frases(t).filter(f=>re.test(f)&&verbo.test(f)).slice(0,2).join(' ');
+  let desc='';for(const f of frases(t.split('\n==')[0])){if(desc&&desc.length+f.length>420)break;desc+=(desc?' ':'')+f}
+  return {descripcion:desc,clima:toma(/\bclimas?\b|temperatura|heladas?|sequ[ií]as?|precipitaci|mm anuales/i),
+   suelo:toma(/\bsuelos?\b|drenaj|drenad|\bpH\b|sustrato|substrato|del terreno/i),
+   titulo:p.title,url:'https://es.wikipedia.org/wiki/'+encodeURIComponent(p.title.replace(/ /g,'_'))}}
+ catch(e){}
+ return null}
 const sample={
  limits:async()=>({images:{}}),
  async json(prompt,o){let foto;try{foto=await aJpeg(o.images[0])}catch(e){throw {code:'image_rejected'}}
@@ -73,7 +89,10 @@ const sample={
   try{r=await (await fetch(CONFIG.correo,{method:'POST',body:JSON.stringify({accion:'planta',foto,token:s?.access_token})})).json()}
   catch(e){throw {code:'sin_respuesta'}}
   if(!r.ok)throw {code:r.code,message:r.error};
-  const f=ficha(r.respuestas);if(f.especie)f.gbif=await gbif(f.especie,prompt);return f}
+  const f=ficha(r.respuestas);if(f.especie){f.gbif=await gbif(f.especie,prompt);
+   const b=await bibliografia([f.especie,/nombre aceptado: ([A-Z][a-z]+ [a-z-]+)/.exec(f.gbif)?.[1]]);
+   if(b){const {titulo,url,...campos}=b;Object.assign(f,campos,{biblio:{titulo,url}})}}
+  return f}
 };
 window.claude={use:async n=>{await sesionLista;const s={db,assets,downloads,user,mcp:CONFIG.correo?correo:null,sample:CONFIG.correo?sample:null}[n];if(!s)throw new Error('no disponible');return s}};
 
