@@ -85,7 +85,8 @@ function ficha(o,av){
  <label>Categoría<select id="le-cat">${CATS.map(c=>`<option ${c==o.cat?'selected':''}>${esc(c)}</option>`).join('')}</select></label>
  <label>Descripción<textarea id="le-desc" rows="4">${esc(o.desc||'')}</textarea></label>
  <label>Coordenadas UTM WGS84<input id="le-coord" value="${conU(o)?fmt(o):''}" placeholder="19H 362180 E 6376950 N"></label>
- <p class="peq mut">${conU(o)?(o.fuente=='foto'?'Ubicación tomada del GPS de la foto.':'Ubicación ingresada a mano.'):'Sin ubicación: escribe las UTM o pega latitud y longitud desde Google Maps.'}${o.fecha?' Registrado el '+esc(fdate(o.fecha))+'.':''}</p>
+ <p class="peq mut">${conU(o)?(o.fuente=='gps'?'Ubicación tomada del GPS del celular.':o.fuente=='foto'?'Ubicación tomada del GPS de la foto.':'Ubicación ingresada a mano.'):'Sin ubicación: escribe las UTM o pega latitud y longitud desde Google Maps.'}${o.fecha?' Registrado el '+esc(fdate(o.fecha))+'.':''}</p>
+ <div class="fila"><button type="button" data-l="gps-ed">Usar mi ubicación actual</button></div>
  <p class="err" id="le-err" role="alert"></p>
  <div class="fila"><button class="pri">Guardar cambios</button>${conU(o)?'<button type="button" data-l="copia">Copiar coordenadas</button>':''}<button type="button" data-l="borra">${L.borrar==o.id?'Toca de nuevo para eliminar':'Eliminar lugar'}</button></div></form></div>`;
 }
@@ -104,6 +105,19 @@ function cuadro(im,n){const W=im.naturalWidth,H=im.naturalHeight,m=Math.min(W,H)
 async function procesa(f){const ex=exif(await f.arrayBuffer()),u=URL.createObjectURL(f),im=new Image;im.src=u;try{await im.decode()}finally{URL.revokeObjectURL(u)}
  return {...ex,foto:ajusta(im,1280,190000),mini:cuadro(im,240)}}
 
+/* Ubicación actual del GPS del celular */
+const gpsAhora=()=>new Promise((ok,no)=>navigator.geolocation?navigator.geolocation.getCurrentPosition(p=>ok(p.coords),no,{enableHighAccuracy:true,timeout:15000,maximumAge:0}):no({}));
+const gpsMal=e=>e?.code==1?'el permiso de ubicación está bloqueado':'el GPS no respondió';
+function ubicaNuevo(n){const antes=$('#ln-coord').value,pon=t=>{$('#ln-gps').textContent=t;$('#ln-defoto').hidden=!n.desdeFoto||$('#ln-coord').value==n.desdeFoto};
+ pon('Buscando tu ubicación actual…');
+ return n.gpsP=gpsAhora().then(g=>{if(L.nuevo!==n)return;if($('#ln-coord').value!=antes)return pon('');
+   $('#ln-coord').value=UTM.txt(g.latitude,g.longitude);n.ahora=[g.latitude,g.longitude];n.desdeGps=$('#ln-coord').value;pon(`Ubicación actual del GPS (±${Math.round(g.accuracy)} m).`)},
+  e=>{if(L.nuevo!==n)return;if($('#ln-coord').value==antes&&n.desdeFoto)$('#ln-coord').value=n.desdeFoto;pon(`No se usó el GPS: ${gpsMal(e)}. ${n.desdeFoto?'Se usa la ubicación de la foto.':'Puedes escribir las coordenadas.'}`)})}
+async function ubicaEd(b){const f=$('#fl-ed');b.disabled=true;b.textContent='Buscando…';
+ try{const g=await gpsAhora();if($('#fl-ed')!==f)return;$('#le-coord').value=UTM.txt(g.latitude,g.longitude);f.dataset.txt=$('#le-coord').value;f.dataset.gps=JSON.stringify([g.latitude,g.longitude]);aviso(`Ubicación actual (±${Math.round(g.accuracy)} m). Toca «Guardar cambios».`)}
+ catch(e){aviso('No se pudo ubicar: '+gpsMal(e)+'.')}
+ b.disabled=false;b.textContent='Usar mi ubicación actual'}
+
 /* Agregar */
 function dlgNuevo(){
  let g=$('#dlg-l');if(!g){g=document.createElement('dialog');g.id='dlg-l';document.body.append(g)}
@@ -111,12 +125,13 @@ function dlgNuevo(){
  g.innerHTML=`<form id="fl-new" class="lugf"><h2>Agregar lugar</h2>
  <div class="grande" id="ln-prev" hidden></div>
  <label class="btn" style="margin:0">Tomar o elegir foto<input type="file" id="ln-foto" accept="image/*" aria-label="Foto del lugar"></label>
- <p class="peq mut" id="ln-gps">Las coordenadas se leen de la foto si fue tomada con la cámara del teléfono con la ubicación activada. En iPhone, al elegirla desde Fotos toca Opciones y activa Ubicación.</p>
+ <p class="peq mut" id="ln-gps" role="status">Al elegir la foto se usa la ubicación actual del GPS.</p>
+ <div class="fila"><button type="button" data-l="gps-new">Usar mi ubicación actual</button><button type="button" data-l="foto-new" id="ln-defoto" hidden>Usar la de la foto</button></div>
  <label>Nombre<input id="ln-nom" required placeholder="Ej.: Portón norte" autocomplete="off"></label>
  <label>Categoría<select id="ln-cat">${CATS.map(c=>`<option>${esc(c)}</option>`).join('')}</select></label>
  <label>Descripción<textarea id="ln-desc" rows="3" placeholder="Qué hay, en qué estado está, cómo llegar"></textarea></label>
  <label>Coordenadas UTM WGS84<input id="ln-coord" placeholder="19H 362180 E 6376950 N" autocomplete="off"></label>
- <p class="peq mut">Si la foto no trae ubicación: en Google Maps toca tu punto azul o mantén presionado el lugar, copia la latitud y longitud y pégalas aquí: se convierten a UTM.</p>
+ <p class="peq mut">Para un lugar donde no estás: en Google Maps mantén presionado el punto, copia la latitud y longitud y pégalas aquí; se convierten a UTM.</p>
  <p class="err" id="ln-err" role="alert"></p>
  <div class="fila pie"><button type="button" data-l="cerrar">Cancelar</button><button class="pri" id="ln-ok">Guardar lugar</button></div></form>`;
  g.showModal();
@@ -126,18 +141,18 @@ async function fotoElegida(inp){
  const ok=$('#ln-ok');ok.disabled=true;$('#ln-err').textContent='';$('#ln-gps').textContent='Preparando la foto…';
  try{const r=await procesa(f);Object.assign(L.nuevo,r);
   $('#ln-prev').innerHTML=`<img src="${r.foto}" alt="Foto elegida">`;$('#ln-prev').hidden=false;
-  if(r.lat!=null){$('#ln-coord').value=UTM.txt(r.lat,r.lon);L.nuevo.gps=[r.lat,r.lon];L.nuevo.desdeFoto=$('#ln-coord').value;$('#ln-gps').textContent='Ubicación leída del GPS de la foto.'}
-  else $('#ln-gps').textContent='Esta foto no trae ubicación. Pega las coordenadas desde Google Maps.';
+  const n=L.nuevo;n.gps=r.lat!=null?[r.lat,r.lon]:null;n.desdeFoto=r.lat!=null?UTM.txt(r.lat,r.lon):'';ubicaNuevo(n);
  }catch(e){$('#ln-gps').textContent='';$('#ln-err').textContent='No se pudo leer la foto. Prueba con otra en formato JPG o PNG.'}
  ok.disabled=false;
 }
 async function guardaNuevo(){
- const n=L.nuevo||{},nom=$('#ln-nom').value.trim(),cv=$('#ln-coord').value.trim(),c=cv?(cv==n.desdeFoto?n.gps:coords(cv)):null,err=$('#ln-err');
+ const n=L.nuevo||{};if(n.gpsP){const g=$('#ln-ok');g.disabled=true;await n.gpsP;if(L.nuevo!==n)return;g.disabled=false}
+ const nom=$('#ln-nom').value.trim(),cv=$('#ln-coord').value.trim(),c=cv?(cv==n.desdeGps?n.ahora:cv==n.desdeFoto?n.gps:coords(cv)):null,err=$('#ln-err');
  if(!nom){err.textContent='Ponle un nombre al lugar.';return}
  if(cv&&!c){err.textContent='Coordenadas no válidas. Usa UTM, por ejemplo 19H 362180 E 6376950 N';return}
  if(!c&&!n.foto){err.textContent='Agrega una foto o las coordenadas del lugar.';return}
  const now=new Date().toISOString(),id=nid(),o={nombre:nom,cat:$('#ln-cat').value,desc:$('#ln-desc').value.trim(),lat:c?c[0]:null,lon:c?c[1]:null,
-  fuente:c&&cv==n.desdeFoto?'foto':'manual',fecha:n.fecha||now,creado:now,foto:n.foto||'',mini:n.mini||''};
+  fuente:c&&cv==n.desdeGps?'gps':c&&cv==n.desdeFoto?'foto':'manual',fecha:n.fecha||now,creado:now,foto:n.foto||'',mini:n.mini||''};
  const b=$('#ln-ok');b.disabled=true;err.textContent='';
  try{await L.col.doc(id).set(o);$('#dlg-l').close();L.nuevo=null;aviso('Lugar guardado');location.hash='#lugar-'+id}
  catch(e){err.textContent=errMsg(e);b.disabled=false}
@@ -145,11 +160,11 @@ async function guardaNuevo(){
 
 /* Editar, copiar, eliminar, exportar */
 async function guardaEd(f){
- const id=f.dataset.id,nom=$('#le-nom').value.trim(),cv=$('#le-coord').value.trim(),err=$('#le-err'),o=L.recs.find(x=>x.id==id),c=cv?(o&&conU(o)&&cv==fmt(o)?[o.lat,o.lon]:coords(cv)):null;
+ const id=f.dataset.id,nom=$('#le-nom').value.trim(),cv=$('#le-coord').value.trim(),err=$('#le-err'),o=L.recs.find(x=>x.id==id),delGps=!!cv&&cv==f.dataset.txt,c=cv?(delGps?JSON.parse(f.dataset.gps):o&&conU(o)&&cv==fmt(o)?[o.lat,o.lon]:coords(cv)):null;
  if(!o)return;if(!nom){err.textContent='Ponle un nombre al lugar.';return}
  if(cv&&!c){err.textContent='Coordenadas no válidas. Usa UTM, por ejemplo 19H 362180 E 6376950 N';return}
  const mov=!c||!conU(o)||Math.abs(c[0]-o.lat)>1e-7||Math.abs(c[1]-o.lon)>1e-7;
- try{await L.col.doc(id).update({nombre:nom,cat:$('#le-cat').value,desc:$('#le-desc').value.trim(),lat:c?c[0]:null,lon:c?c[1]:null,...(mov?{fuente:'manual'}:{})});aviso('Cambios guardados')}
+ try{await L.col.doc(id).update({nombre:nom,cat:$('#le-cat').value,desc:$('#le-desc').value.trim(),lat:c?c[0]:null,lon:c?c[1]:null,...(mov?{fuente:delGps?'gps':'manual'}:{})});aviso('Cambios guardados')}
  catch(e){err.textContent=errMsg(e)}
 }
 async function copia(){const i=$('#le-coord');try{await navigator.clipboard.writeText(i.value);aviso('Coordenadas copiadas')}catch(e){i.focus();i.select();aviso('Selecciona y copia las coordenadas')}}
@@ -205,6 +220,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(!b
  if(a=='exp'&&L.dl)dlgExp();
  if(a=='kml'&&L.dl)kml();
  if(a=='csv'&&L.dl)csv();
+ if(a=='gps-new')ubicaNuevo(L.nuevo);
+ if(a=='foto-new'){$('#ln-coord').value=L.nuevo.desdeFoto;$('#ln-gps').textContent='Ubicación tomada de la foto.';b.hidden=true}
+ if(a=='gps-ed')ubicaEd(b);
  if(a=='copia')copia();
  if(a=='borra'){const f=$('#fl-ed');if(f)borra(f.dataset.id)}
 });
