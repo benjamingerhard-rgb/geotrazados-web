@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Contador de tejas · GEOTRAZADOS</title>
+<link rel="icon" href="logo.png">
+<style>
+  @font-face {
+    font-family: 'Plex';
+    src: local('IBM Plex Sans');
+  }
+  :root{
+    --navy-950:#14100d;
+    --navy-900:#1a1410;
+    --navy-800:#261d16;
+    --navy-700:#382a1f;
+    --teal:#7fb069;
+    --teal-dim: rgba(127,176,105,0.18);
+    --orange:#e8731f;
+    --orange-dim: rgba(232,115,31,0.20);
+    --paper:#f4e9db;
+    --slate:#c9b9a5;
+    --slate-dim:#8a7a6c;
+    --line: rgba(201,185,165,0.18);
+    --mono: 'IBM Plex Mono', 'SFMono-Regular', Consolas, monospace;
+    --sans: 'IBM Plex Sans', -apple-system, 'Segoe UI', sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html,body{
+    margin:0; padding:0; height:100%;
+    background: var(--navy-950);
+    color: var(--paper);
+    font-family: var(--sans);
+  }
+  body{
+    background-image:
+      linear-gradient(var(--line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size: 28px 28px;
+    background-attachment: fixed;
+  }
+  .app{
+    display:grid;
+    grid-template-rows: auto 1fr auto;
+    min-height:100vh;
+  }
+  header{
+    display:flex; align-items:center; justify-content:space-between;
+    padding: 18px 26px;
+    border-bottom: 1px solid var(--line);
+    background: rgba(20,16,13,0.9);
+    backdrop-filter: blur(6px);
+  }
+  header h1{
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: 0.2px;
+    margin:0;
+    display:flex; align-items:center; gap:10px;
+  }
+  header h1 .tag{
+    font-family: var(--mono);
+    font-size:11px;
+    color: var(--slate);
+    border:1px solid var(--line);
+    padding: 2px 7px;
+    border-radius: 3px;
+  }
+  .status-pills{ display:flex; gap:8px; }
+  .pill{
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 5px 10px;
+    border-radius: 3px;
+    border:1px solid var(--line);
+    color: var(--slate);
+    display:flex; align-items:center; gap:6px;
+    transition: all .2s ease;
+  }
+  .pill .dot{ width:6px; height:6px; border-radius:50%; background: var(--slate-dim); }
+  .pill.active{ color: var(--teal); border-color: rgba(127,176,105,0.4); background: var(--teal-dim); }
+  .pill.active .dot{ background: var(--teal); box-shadow: 0 0 8px var(--teal); }
+
+  main{
+    display:grid;
+    grid-template-columns: 240px 1fr 300px;
+    gap:0;
+    min-height:0;
+  }
+  aside{ padding: 20px; border-right: 1px solid var(--line); overflow-y:auto; }
+  main > aside:last-child{ border-right:none; border-left: 1px solid var(--line); }
+
+  .steps{ display:flex; flex-direction:column; gap:4px; }
+  .step{
+    padding: 12px 12px;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    cursor:pointer;
+    transition: all .15s ease;
+  }
+  .step:hover{ background: var(--navy-800); }
+  .step.current{ background: var(--navy-800); border-color: var(--line); }
+  .step .num{
+    font-family: var(--mono); font-size: 11px; color: var(--slate-dim);
+    display:block; margin-bottom: 3px;
+  }
+  .step.current .num{ color: var(--teal); }
+  .step .label{ font-size: 13px; font-weight: 500; color: var(--paper); }
+  .step .sub{ font-size: 11px; color: var(--slate); margin-top:2px; }
+  .step.done .num::after{ content:' ✓'; color: var(--teal); }
+
+  h2.panel-title{
+    font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px;
+    color: var(--slate); font-weight:600; margin: 0 0 14px 0;
+  }
+
+  .stage-wrap{ padding: 20px; display:flex; flex-direction:column; gap:14px; min-width:0; }
+  .toolbar{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  button{
+    font-family: var(--sans);
+    background: var(--navy-800);
+    color: var(--paper);
+    border: 1px solid var(--line);
+    padding: 8px 14px;
+    border-radius: 5px;
+    font-size: 12.5px;
+    cursor:pointer;
+    transition: all .15s ease;
+  }
+  button:hover:not(:disabled){ border-color: var(--slate); background: var(--navy-700); }
+  button:disabled{ opacity:0.35; cursor:not-allowed; }
+  button.primary{ background: var(--teal); color: var(--navy-950); border-color: var(--teal); font-weight:600; }
+  button.primary:hover:not(:disabled){ background: #93c47d; }
+  button.danger-outline{ border-color: rgba(232,115,31,0.5); color: var(--orange); }
+  button.toggle.on{ background: var(--teal-dim); border-color: var(--teal); color: var(--teal); }
+  button.toggle.on.bad{ background: var(--orange-dim); border-color: var(--orange); color: var(--orange); }
+
+  input[type=file]{ font-size:12px; color: var(--slate); }
+  input[type=number]{
+    width: 64px; background: var(--navy-900); border:1px solid var(--line);
+    color: var(--paper); font-family: var(--mono); font-size: 12px;
+    padding: 6px 8px; border-radius: 4px;
+  }
+  label.inline{ font-size: 11px; color: var(--slate); display:flex; align-items:center; gap:6px; }
+
+  .stage{
+    position:relative;
+    background: #000;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    overflow:hidden;
+    display:flex; align-items:center; justify-content:center;
+    min-height: 380px;
+  }
+  .stage video{ display:none; }
+  .stage canvas{ max-width:100%; display:block; cursor: crosshair; }
+  .stage .empty{
+    color: var(--slate-dim); font-family: var(--mono); font-size:12px; text-align:center; padding: 40px;
+  }
+  .scrub{ display:flex; align-items:center; gap:10px; }
+  .scrub input[type=range]{ flex:1; accent-color: var(--teal); }
+  .scrub .time{ font-family: var(--mono); font-size:11px; color: var(--slate); width:110px; text-align:right; }
+
+  .metric{ margin-bottom: 18px; }
+  .metric .k{ font-size: 11px; color: var(--slate); margin-bottom:4px; }
+  .metric .v{ font-family: var(--mono); font-size: 22px; font-weight:600; color: var(--paper); }
+  .metric .v.good{ color: var(--teal); }
+  .metric .v.bad{ color: var(--orange); }
+  .metric .v small{ font-size: 12px; color: var(--slate); font-weight:400; }
+  .bar{ height:6px; border-radius:3px; background: var(--navy-900); overflow:hidden; margin-top:6px; border:1px solid var(--line); }
+  .bar .fill{ height:100%; background: linear-gradient(90deg, var(--teal), var(--orange)); width:0%; transition: width .3s ease; }
+
+  table{ width:100%; border-collapse: collapse; font-family: var(--mono); font-size: 11px; }
+  table th{ text-align:left; color: var(--slate); font-weight:500; padding: 6px 4px; border-bottom: 1px solid var(--line); }
+  table td{ padding: 6px 4px; border-bottom: 1px solid rgba(143,163,181,0.08); color: var(--paper); }
+  table tr td.good{ color: var(--teal); }
+  table tr td.bad{ color: var(--orange); }
+
+  footer{
+    border-top: 1px solid var(--line);
+    background: var(--navy-900);
+    padding: 10px 20px;
+    max-height: 160px; overflow-y:auto;
+  }
+  .log-line{
+    font-family: var(--mono); font-size: 11px; color: var(--slate);
+    padding: 2px 0; display:flex; gap: 10px;
+  }
+  .log-line .t{ color: var(--slate-dim); flex-shrink:0; }
+  .log-line.ok .m{ color: var(--teal); }
+  .log-line.warn .m{ color: var(--orange); }
+  .log-line.err .m{ color: #E85B4D; }
+
+  ::-webkit-scrollbar{ width:8px; height:8px; }
+  ::-webkit-scrollbar-thumb{ background: var(--navy-700); border-radius:4px; }
+
+  .hint{ font-size: 11.5px; color: var(--slate); line-height:1.5; margin: 0 0 14px 0; }
+  .divider{ height:1px; background: var(--line); margin: 16px 0; }
+
+  .legend{ display:flex; gap:16px; font-size:11px; color: var(--slate); align-items:center; }
+  .legend .sw{ width:10px; height:10px; border-radius:2px; display:inline-block; margin-right:5px; vertical-align:-1px; }
+  .volver{ color: var(--paper); text-decoration:none; border:1px solid var(--line); border-radius:999px; padding:8px 14px; font-size:13px; white-space:nowrap; }
+  header{ gap:12px; flex-wrap:wrap; }
+  .stage canvas{ touch-action:none; }
+  @media (max-width: 900px){
+    main{ grid-template-columns: minmax(0,1fr); }
+    .stage-wrap{ order:-1; padding:14px; }
+    aside, main > aside:last-child{ border:none; border-top:1px solid var(--line); }
+    header{ padding:12px 14px; }
+    .stage{ min-height:220px; }
+    button{ padding:11px 14px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header>
+    <a class="volver" href="./">← GEOTRAZADOS</a>
+    <h1>Contador de tejas <span class="tag">visión artificial · drone</span></h1>
+    <div class="status-pills">
+      <div class="pill" id="pill-video"><span class="dot"></span>Video</div>
+      <div class="pill" id="pill-labels"><span class="dot"></span>Etiquetas</div>
+      <div class="pill" id="pill-model"><span class="dot"></span>Modelo</div>
+      <div class="pill" id="pill-detect"><span class="dot"></span>Detección</div>
+    </div>
+  </header>
+
+  <main>
+    <aside>
+      <h2 class="panel-title">Flujo de trabajo</h2>
+      <div class="steps">
+        <div class="step current" data-step="1">
+          <span class="num">01</span>
+          <div class="label">Cargar video</div>
+          <div class="sub">Sube la inspección del drone</div>
+        </div>
+        <div class="step" data-step="2">
+          <span class="num">02</span>
+          <div class="label">Etiquetar tejas</div>
+          <div class="sub">Marca ejemplos buena / dañada</div>
+        </div>
+        <div class="step" data-step="3">
+          <span class="num">03</span>
+          <div class="label">Entrenar modelo</div>
+          <div class="sub">KNN sobre las características extraídas</div>
+        </div>
+        <div class="step" data-step="4">
+          <span class="num">04</span>
+          <div class="label">Detectar en video</div>
+          <div class="sub">Escaneo por cuadrícula, frame o video completo</div>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <h2 class="panel-title">Cómo funciona</h2>
+      <p class="hint">
+        El modelo no es una red pre-entrenada de terceros: extrae características reales de cada teja
+        (color, textura, densidad de bordes, oscurecimiento) y las clasifica con un KNN entrenado
+        en el navegador con tus propias etiquetas. Mínimo recomendado: 6 ejemplos por clase.
+      </p>
+      <p class="hint" id="model-summary" style="font-family:var(--mono); color:var(--slate);">
+        sin entrenar
+      </p>
+    </aside>
+
+    <section class="stage-wrap">
+
+      <div class="toolbar">
+        <label class="inline">
+          <input type="file" id="videoInput" accept="video/*">
+        </label>
+        <span style="flex:1"></span>
+        <button id="btnRoi" class="toggle">Definir ROI</button>
+        <button id="btnLabelGood" class="toggle on" data-label="buena">● Etiqueta: Buena</button>
+        <button id="btnLabelBad" class="toggle bad" data-label="mala">● Etiqueta: Dañada</button>
+        <button id="btnClearBoxes" class="danger-outline">Limpiar cajas</button>
+      </div>
+
+      <div class="scrub">
+        <button id="btnCapture" disabled>Capturar frame</button>
+        <input type="range" id="seek" min="0" max="1000" value="0" disabled>
+        <span class="time" id="timeLabel">00:00.0 / 00:00.0</span>
+      </div>
+
+      <div class="stage" id="stage">
+        <video id="video" muted playsinline preload="auto"></video>
+        <canvas id="canvas" width="960" height="540"></canvas>
+        <div class="empty" id="emptyMsg">Carga un video para comenzar la inspección</div>
+      </div>
+
+      <div class="legend">
+        <span><span class="sw" style="background:var(--teal)"></span>Teja buena</span>
+        <span><span class="sw" style="background:var(--orange)"></span>Teja dañada</span>
+        <span><span class="sw" style="background:transparent;border:1px dashed var(--slate)"></span>Región de interés (ROI)</span>
+        <span style="flex:1"></span>
+        <label class="inline">Muestreo video (seg) <input type="number" id="sampleInterval" value="2" min="0.5" step="0.5" style="width:52px"></label>
+      </div>
+
+      <div class="toolbar">
+        <button id="btnTrain" class="primary" disabled>Entrenar modelo</button>
+        <button id="btnDetectFrame" disabled>Detectar en frame actual</button>
+        <button id="btnDetectVideo" disabled>Escanear video completo</button>
+        <button id="btnExport" disabled>Descargar resultados (CSV)</button>
+      </div>
+
+    </section>
+
+    <aside>
+      <h2 class="panel-title">Métricas en vivo</h2>
+
+      <div class="metric">
+        <div class="k">Ejemplos etiquetados</div>
+        <div class="v" id="mLabels">0 <small>/ 0 buenas · 0 dañadas</small></div>
+      </div>
+
+      <div class="metric">
+        <div class="k">Estado del modelo</div>
+        <div class="v" id="mModel">sin entrenar</div>
+      </div>
+
+      <div class="metric">
+        <div class="k">Conteo en el cuadro actual</div>
+        <div class="v" id="mTotal">0 <small>tejas</small></div>
+        <div class="v good" id="mGood">0 <small>buenas</small></div>
+        <div class="v bad" id="mDamaged">0 <small>dañadas</small></div>
+        <div class="bar"><div class="fill" id="mBar"></div></div>
+      </div>
+
+      <div class="divider"></div>
+      <h2 class="panel-title">Historial de escaneo</h2>
+      <table id="scanTable">
+        <thead><tr><th>t (s)</th><th>Total</th><th>% Dañado</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </aside>
+  </main>
+
+  <footer id="log"></footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---------- estado global ----------
+  const state = {
+    video: document.getElementById('video'),
+    canvas: document.getElementById('canvas'),
+    ctx: null,
+    frameLoaded: false,
+    currentLabel: 'buena',
+    boxes: [],          // {x,y,w,h,label}
+    roi: null,          // {x,y,w,h}
+    drawing: null,      // caja en progreso
+    mode: 'label',      // 'label' | 'roi'
+    model: { trained:false, mean:null, std:null, samples:[] }, // samples: {feat, label}
+    detections: [],      // resultados acumulados para export
+    cellSize: {w:40,h:40}
+  };
+  state.ctx = state.canvas.getContext('2d');
+
+  // ---------- utilidades de log / UI ----------
+  function log(msg, type){
+    const el = document.getElementById('log');
+    const line = document.createElement('div');
+    line.className = 'log-line ' + (type||'');
+    const t = new Date().toLocaleTimeString('es-CL', {hour12:false});
+    line.innerHTML = '<span class="t">' + t + '</span><span class="m">' + msg + '</span>';
+    el.appendChild(line);
+    el.scrollTop = el.scrollHeight;
+  }
+
+  function setPill(id, active){
+    document.getElementById(id).classList.toggle('active', !!active);
+  }
+  function setStepDone(n){
+    document.querySelectorAll('.step').forEach(s=>{
+      if(parseInt(s.dataset.step) === n) s.classList.add('done');
+    });
+  }
+  function setCurrentStep(n){
+    document.querySelectorAll('.step').forEach(s=>{
+      s.classList.toggle('current', parseInt(s.dataset.step) === n);
+    });
+  }
+
+  function fmtTime(s){
+    if(!isFinite(s)) return '00:00.0';
+    const m = Math.floor(s/60);
+    const sec = (s - m*60).toFixed(1).padStart(4,'0');
+    return String(m).padStart(2,'0') + ':' + sec;
+  }
+
+  // ---------- carga de video ----------
+  const videoInput = document.getElementById('videoInput');
+  const seek = document.getElementById('seek');
+  const timeLabel = document.getElementById('timeLabel');
+  const emptyMsg = document.getElementById('emptyMsg');
+  const btnCapture = document.getElementById('btnCapture');
+
+  videoInput.addEventListener('change', (e)=>{
+    const file = e.target.files[0];
+    if(!file) return;
+    const url = URL.createObjectURL(file);
+    state.video.src = url;
+    state.video.addEventListener('loadeddata', ()=>{
+      seek.disabled = false;
+      btnCapture.disabled = false;
+      seek.max = Math.floor(state.video.duration * 10);
+      timeLabel.textContent = fmtTime(0) + ' / ' + fmtTime(state.video.duration);
+      emptyMsg.style.display = 'none';
+      setPill('pill-video', true);
+      setStepDone(1);
+      setCurrentStep(2);
+      log('Video cargado — duración ' + fmtTime(state.video.duration) + '.', 'ok');
+      captureFrame(); // primer frame visible de inmediato
+    }, {once:true});
+  });
+
+  seek.addEventListener('input', ()=>{
+    state.video.currentTime = seek.value / 10;
+  });
+  state.video.addEventListener('timeupdate', ()=>{
+    timeLabel.textContent = fmtTime(state.video.currentTime) + ' / ' + fmtTime(state.video.duration || 0);
+  });
+
+  const limpio = document.createElement('canvas');
+  const lctx = limpio.getContext('2d', {willReadFrequently:true});
+  function captureFrame(){
+    if(!state.video.videoWidth) return;
+    state.canvas.width = limpio.width = state.video.videoWidth;
+    state.canvas.height = limpio.height = state.video.videoHeight;
+    lctx.drawImage(state.video, 0, 0, limpio.width, limpio.height);
+    state.frameT = state.video.currentTime.toFixed(2);
+    state.frameLoaded = true;
+    state._lastAutoBoxes = null;
+    redrawOverlays();
+    log('Frame capturado en t=' + fmtTime(state.video.currentTime) + '.');
+  }
+  btnCapture.addEventListener('click', captureFrame);
+
+  // ---------- dibujo de cajas (etiquetado y ROI) ----------
+  const canvas = state.canvas;
+
+  function canvasPoint(e){
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
+    return { x:(e.clientX - rect.left) * scaleX, y:(e.clientY - rect.top) * scaleY };
+  }
+
+  canvas.addEventListener('pointerdown', (e)=>{
+    if(!state.frameLoaded) return;
+    canvas.setPointerCapture(e.pointerId);
+    const p = canvasPoint(e);
+    state.drawing = { x0:p.x, y0:p.y, x:p.x, y:p.y };
+  });
+  canvas.addEventListener('pointermove', (e)=>{
+    if(!state.drawing) return;
+    const p = canvasPoint(e);
+    state.drawing.x = p.x; state.drawing.y = p.y;
+    redrawOverlays();
+  });
+  window.addEventListener('pointerup', ()=>{
+    if(!state.drawing) return;
+    const d = state.drawing;
+    const box = {
+      x: Math.min(d.x0, d.x), y: Math.min(d.y0, d.y),
+      w: Math.abs(d.x - d.x0), h: Math.abs(d.y - d.y0)
+    };
+    state.drawing = null;
+    if(box.w < 6 || box.h < 6) { redrawOverlays(); return; }
+
+    if(state.mode === 'roi'){
+      state.roi = box;
+      log('ROI definida: ' + Math.round(box.w) + '×' + Math.round(box.h) + ' px.');
+    } else {
+      box.label = state.currentLabel;
+      box.t = state.frameT;
+      box.feat = extractFeatures(getPatchImageData(box.x,box.y,box.w,box.h));
+      state.boxes.push(box);
+      updateCellSizeEstimate();
+      updateLabelMetrics();
+      setPill('pill-labels', true);
+      log('Teja etiquetada como "' + box.label + '".', box.label === 'mala' ? 'warn' : 'ok');
+    }
+    checkTrainReady();
+    redrawOverlays();
+  });
+
+  function updateCellSizeEstimate(){
+    if(state.boxes.length === 0) return;
+    const avgW = state.boxes.reduce((s,b)=>s+b.w,0) / state.boxes.length;
+    const avgH = state.boxes.reduce((s,b)=>s+b.h,0) / state.boxes.length;
+    state.cellSize = { w: Math.round(avgW), h: Math.round(avgH) };
+  }
+
+  function redrawOverlays(){
+    if(!state.frameLoaded) return;
+    // volver a pintar el frame base ya está en canvas; para overlay usamos un buffer
+    // truco: mantenemos una imagen base separada
+    state.ctx.drawImage(limpio, 0, 0);
+    // ROI
+    if(state.roi){
+      state.ctx.save();
+      state.ctx.strokeStyle = '#8FA3B5';
+      state.ctx.setLineDash([6,5]);
+      state.ctx.lineWidth = 2;
+      state.ctx.strokeRect(state.roi.x, state.roi.y, state.roi.w, state.roi.h);
+      state.ctx.restore();
+    }
+    // cajas etiquetadas
+    state.boxes.filter(b=>b.t === state.frameT).forEach(b=>{
+      const color = b.label === 'mala' ? '#e8731f' : '#7fb069';
+      state.ctx.strokeStyle = color;
+      state.ctx.lineWidth = 2;
+      state.ctx.strokeRect(b.x, b.y, b.w, b.h);
+    });
+    // detecciones automáticas
+    state.detections.filter(d=>d.frame === state.video.currentTime.toFixed(2)).forEach(d=>{});
+    if(state._lastAutoBoxes){
+      state._lastAutoBoxes.forEach(d=>{
+        const color = d.label === 'mala' ? 'rgba(232,115,31,0.85)' : 'rgba(127,176,105,0.55)';
+        state.ctx.strokeStyle = color;
+        state.ctx.lineWidth = 1.5;
+        state.ctx.strokeRect(d.x, d.y, d.w, d.h);
+        if(d.label === 'mala'){
+          state.ctx.fillStyle = color;
+          state.ctx.font = '10px monospace';
+          state.ctx.fillText((d.conf*100).toFixed(0)+'%', d.x+3, d.y+11);
+        }
+      });
+    }
+    // caja en progreso
+    if(state.drawing){
+      const d = state.drawing;
+      state.ctx.strokeStyle = state.mode==='roi' ? '#8FA3B5' : (state.currentLabel==='mala' ? '#e8731f' : '#7fb069');
+      state.ctx.lineWidth = 1.5;
+      state.ctx.strokeRect(Math.min(d.x0,d.x), Math.min(d.y0,d.y), Math.abs(d.x-d.x0), Math.abs(d.y-d.y0));
+    }
+  }
+
+  // ---------- controles de modo / etiqueta ----------
+  document.getElementById('btnRoi').addEventListener('click', (e)=>{
+    state.mode = state.mode === 'roi' ? 'label' : 'roi';
+    e.target.classList.toggle('on', state.mode === 'roi');
+    log(state.mode === 'roi' ? 'Modo: dibujar ROI.' : 'Modo: etiquetar tejas.');
+  });
+  document.getElementById('btnLabelGood').addEventListener('click', ()=>{
+    state.currentLabel = 'buena'; state.mode = 'label';
+    document.getElementById('btnLabelGood').classList.add('on');
+    document.getElementById('btnLabelBad').classList.remove('on');
+    document.getElementById('btnRoi').classList.remove('on');
+  });
+  document.getElementById('btnLabelBad').addEventListener('click', ()=>{
+    state.currentLabel = 'mala'; state.mode = 'label';
+    document.getElementById('btnLabelBad').classList.add('on');
+    document.getElementById('btnLabelGood').classList.remove('on');
+    document.getElementById('btnRoi').classList.remove('on');
+  });
+  document.getElementById('btnClearBoxes').addEventListener('click', ()=>{
+    state.boxes = [];
+    state._lastAutoBoxes = null;
+    updateLabelMetrics();
+    checkTrainReady();
+    redrawOverlays();
+    log('Cajas de etiquetado eliminadas.', 'warn');
+  });
+
+  function updateLabelMetrics(){
+    const good = state.boxes.filter(b=>b.label==='buena').length;
+    const bad = state.boxes.filter(b=>b.label==='mala').length;
+    document.getElementById('mLabels').innerHTML = (good+bad) + ' <small>/ ' + good + ' buenas · ' + bad + ' dañadas</small>';
+  }
+
+  function checkTrainReady(){
+    const good = state.boxes.filter(b=>b.label==='buena').length;
+    const bad = state.boxes.filter(b=>b.label==='mala').length;
+    const btn = document.getElementById('btnTrain');
+    btn.disabled = !(good >= 2 && bad >= 2);
+    if(good >= 2 && bad >= 2){
+      btn.title = '';
+    } else {
+      btn.title = 'Necesitas al menos 2 ejemplos de cada clase (recomendado: 6+).';
+    }
+  }
+
+  // ---------- extracción de características ----------
+  function extractFeatures(imgData){
+    const {data, width, height} = imgData;
+    const n = width*height;
+    let rSum=0,gSum=0,bSum=0, rSq=0,gSq=0,bSq=0;
+    let hSum=0,sSum=0,vSum=0;
+    let dark=0;
+    for(let i=0;i<data.length;i+=4){
+      const r=data[i], g=data[i+1], b=data[i+2];
+      rSum+=r; gSum+=g; bSum+=b;
+      rSq+=r*r; gSq+=g*g; bSq+=b*b;
+      const mx=Math.max(r,g,b), mn=Math.min(r,g,b);
+      const v = mx/255;
+      const s = mx===0 ? 0 : (mx-mn)/mx;
+      let h=0;
+      if(mx!==mn){
+        if(mx===r) h = 60*(((g-b)/(mx-mn))%6);
+        else if(mx===g) h = 60*(((b-r)/(mx-mn))+2);
+        else h = 60*(((r-g)/(mx-mn))+4);
+      }
+      if(h<0) h+=360;
+      hSum+=h; sSum+=s; vSum+=v;
+      if(v < 0.28) dark++;
+    }
+    const rMean=rSum/n, gMean=gSum/n, bMean=bSum/n;
+    const rStd=Math.sqrt(Math.max(0,rSq/n - rMean*rMean));
+    const gStd=Math.sqrt(Math.max(0,gSq/n - gMean*gMean));
+    const bStd=Math.sqrt(Math.max(0,bSq/n - bMean*bMean));
+
+    // densidad de bordes (Sobel simplificado sobre luminancia, submuestreado)
+    let edgeSum=0, edgeCount=0;
+    const gray = new Float32Array(n);
+    for(let i=0, p=0;i<data.length;i+=4,p++){
+      gray[p] = 0.299*data[i] + 0.587*data[i+1] + 0.114*data[i+2];
+    }
+    for(let y=1;y<height-1;y+=2){
+      for(let x=1;x<width-1;x+=2){
+        const idx = y*width+x;
+        const gx = gray[idx-1] - gray[idx+1];
+        const gy = gray[idx-width] - gray[idx+width];
+        edgeSum += Math.sqrt(gx*gx+gy*gy);
+        edgeCount++;
+      }
+    }
+    const edgeDensity = edgeCount ? edgeSum/edgeCount : 0;
+
+    return [
+      rMean, gMean, bMean, rStd, gStd, bStd,
+      hSum/n, sSum/n, vSum/n,
+      edgeDensity, dark/n
+    ];
+  }
+
+  function getPatchImageData(x,y,w,h){
+    x = Math.max(0, Math.round(x)); y = Math.max(0, Math.round(y));
+    w = Math.max(1, Math.round(w)); h = Math.max(1, Math.round(h));
+    w = Math.min(w, canvas.width - x); h = Math.min(h, canvas.height - y);
+    return lctx.getImageData(x,y,w,h);
+  }
+
+  // ---------- entrenamiento (normalización + KNN) ----------
+  document.getElementById('btnTrain').addEventListener('click', ()=>{
+    const samples = state.boxes.map(b=>{
+      return {feat: b.feat, label:b.label};
+    });
+    const dim = samples[0].feat.length;
+    const mean = new Array(dim).fill(0);
+    const std = new Array(dim).fill(0);
+    samples.forEach(s=> s.feat.forEach((v,i)=> mean[i]+=v));
+    mean.forEach((v,i)=> mean[i]=v/samples.length);
+    samples.forEach(s=> s.feat.forEach((v,i)=> std[i]+=(v-mean[i])**2));
+    std.forEach((v,i)=> std[i]=Math.sqrt(v/samples.length) || 1);
+
+    const normSamples = samples.map(s=>({
+      feat: s.feat.map((v,i)=>(v-mean[i])/std[i]),
+      label: s.label
+    }));
+
+    state.model = { trained:true, mean, std, samples: normSamples };
+    document.getElementById('mModel').textContent = 'entrenado · ' + normSamples.length + ' ejemplos';
+    document.getElementById('model-summary').textContent =
+      'k=' + ((Math.min(5, Math.max(1, Math.floor(normSamples.length/2))) - 1) | 1) + ' · ' + dim + ' características · listo para inferencia';
+    setPill('pill-model', true);
+    setStepDone(3);
+    setCurrentStep(4);
+    document.getElementById('btnDetectFrame').disabled = false;
+    document.getElementById('btnDetectVideo').disabled = false;
+    log('Modelo entrenado con ' + normSamples.length + ' ejemplos etiquetados.', 'ok');
+  });
+
+  function knnClassify(feat){
+    const {mean, std, samples} = state.model;
+    const norm = feat.map((v,i)=>(v-mean[i])/std[i]);
+    const dists = samples.map(s=>{
+      let d=0;
+      for(let i=0;i<norm.length;i++){ d += (norm[i]-s.feat[i])**2; }
+      return { d: Math.sqrt(d), label: s.label };
+    }).sort((a,b)=>a.d-b.d);
+    const k = (Math.min(5, Math.max(1, Math.floor(samples.length/2))) - 1) | 1;
+    const top = dists.slice(0,k);
+    const votesBad = top.filter(t=>t.label==='mala').length;
+    const label = votesBad > k/2 ? 'mala' : 'buena';
+    const conf = (label==='mala' ? votesBad : (k-votesBad)) / k;
+    return { label, conf };
+  }
+
+  // ---------- detección por cuadrícula sobre un frame ----------
+  function detectOnCurrentFrame(){
+    if(!state.model.trained){ log('Entrena el modelo antes de detectar.', 'err'); return null; }
+    const roi = state.roi || {x:0,y:0,w:canvas.width,h:canvas.height};
+    const cw = Math.max(12, state.cellSize.w);
+    const ch = Math.max(12, state.cellSize.h);
+    const cols = Math.max(1, Math.floor(roi.w / cw));
+    const rows = Math.max(1, Math.floor(roi.h / ch));
+    const results = [];
+    for(let r=0;r<rows;r++){
+      for(let c=0;c<cols;c++){
+        const x = roi.x + c*cw, y = roi.y + r*ch;
+        const feat = extractFeatures(getPatchImageData(x,y,cw,ch));
+        const {label, conf} = knnClassify(feat);
+        results.push({x,y,w:cw,h:ch,label,conf});
+      }
+    }
+    return results;
+  }
+
+  document.getElementById('btnDetectFrame').addEventListener('click', ()=>{
+    const results = detectOnCurrentFrame();
+    if(!results) return;
+    state._lastAutoBoxes = results;
+    redrawOverlays();
+    reportDetection(state.video.currentTime, results);
+    setPill('pill-detect', true);
+    setStepDone(4);
+    document.getElementById('btnExport').disabled = false;
+    log('Detección ejecutada sobre frame t=' + fmtTime(state.video.currentTime) + ' — ' + results.length + ' celdas evaluadas.', 'ok');
+  });
+
+  function reportDetection(t, results){
+    const bad = results.filter(r=>r.label==='mala').length;
+    const pct = results.length ? (bad/results.length*100) : 0;
+    document.getElementById('mTotal').innerHTML = results.length + ' <small>tejas</small>';
+    document.getElementById('mGood').innerHTML = (results.length - bad) + ' <small>buenas</small>';
+    document.getElementById('mDamaged').innerHTML = bad + ' <small>dañadas</small>';
+    document.getElementById('mBar').style.width = pct.toFixed(0) + '%';
+
+    const tbody = document.querySelector('#scanTable tbody');
+    const tr = document.createElement('tr');
+    tr.innerHTML = '<td>' + t.toFixed(1) + '</td><td>' + results.length + '</td><td class="' + (pct>15?'bad':'good') + '">' + pct.toFixed(1) + '%</td>';
+    tbody.appendChild(tr);
+
+    results.forEach(r=> state.detections.push({
+      frame_t: t.toFixed(2), x:Math.round(r.x), y:Math.round(r.y), w:Math.round(r.w), h:Math.round(r.h),
+      label: r.label, confidence: r.conf.toFixed(2)
+    }));
+  }
+
+  // ---------- escaneo de video completo ----------
+  document.getElementById('btnDetectVideo').addEventListener('click', async ()=>{
+    if(!state.model.trained){ log('Entrena el modelo antes de escanear.', 'err'); return; }
+    const interval = parseFloat(document.getElementById('sampleInterval').value) || 2;
+    const duration = state.video.duration;
+    if(!duration || !isFinite(duration)){ log('No se pudo leer la duración del video.', 'err'); return; }
+
+    document.getElementById('btnDetectVideo').disabled = true;
+    log('Iniciando escaneo completo cada ' + interval + ' s (duración ' + fmtTime(duration) + ')...', 'warn');
+
+    let t = 0;
+    while(t <= duration){
+      await seekTo(t);
+      captureFrame();
+      const results = detectOnCurrentFrame();
+      if(results){
+        state._lastAutoBoxes = results;
+        reportDetection(t, results);
+      }
+      t += interval;
+    }
+    redrawOverlays();
+    document.getElementById('btnDetectVideo').disabled = false;
+    document.getElementById('btnExport').disabled = false;
+    log('Escaneo completo finalizado — ' + Math.ceil(duration/interval) + ' frames muestreados.', 'ok');
+  });
+
+  function seekTo(t){
+    return new Promise(resolve=>{
+      const onSeeked = ()=>{ state.video.removeEventListener('seeked', onSeeked); resolve(); };
+      state.video.addEventListener('seeked', onSeeked);
+      state.video.currentTime = Math.min(t, state.video.duration);
+    });
+  }
+
+  // ---------- exportar CSV ----------
+  document.getElementById('btnExport').addEventListener('click', ()=>{
+    if(state.detections.length===0) return;
+    const headers = ['frame_t','x','y','w','h','label','confidence'];
+    const rows = [headers.join(',')].concat(
+      state.detections.map(d=> headers.map(h=>d[h]).join(','))
+    );
+    const blob = new Blob([rows.join('\n')], {type:'text/csv'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'detecciones_tejas.csv';
+    a.click();
+    log('Resultados exportados (' + state.detections.length + ' filas).', 'ok');
+  });
+
+  log('Consola lista. Carga un video de inspección para comenzar.');
+})();
+</script>
+</body>
+</html>
