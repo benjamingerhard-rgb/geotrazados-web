@@ -107,7 +107,7 @@ function pintaCot(){const g=$('#dlg'),op=(l,s)=>l.map(x=>`<option ${x==s?'select
  ${campo('Parcela (opcional)',`<select name="p">${opcParc(pc.p,'Sin parcela')}</select>`)}${campo('Cliente',`<input name="cliente" value="${esc(pc.cliente)}">`)}${campo('Correo (opcional)',`<input type="email" name="correo" value="${esc(pc.correo)}">`)}${campo('Trabajo a realizar',`<textarea name="trabajo" rows="3" placeholder="Ej.: Limpieza y poda del acceso">${esc(pc.trabajo)}</textarea>`)}
  ${PARTIDAS.map(cat=>`<fieldset class="pc-c"><legend>${cat}</legend>${pc.items.map((it,i)=>it.cat!=cat?'':`<div class="pc-i" data-i="${i}"><input data-k="d" value="${esc(it.d)}" placeholder="Descripción" aria-label="Descripción"><div><label>Unidad<select data-k="u">${op(UNIDADES,it.u)}</select></label><label>Cantidad<input data-k="c" inputmode="decimal" value="${esc(it.c)}"></label><label>Valor unitario<input data-k="v" inputmode="numeric" value="${esc(it.v)}" placeholder="$"></label></div><button type="button" data-n="pcq" data-i="${i}">Quitar ítem</button></div>`).join('')}<button type="button" data-n="pcmas" data-v="${cat}">+ Agregar ítem</button></fieldset>`).join('')}
  <div class="dos">${campo('Impuesto',`<select name="iva">${Object.entries(IVAS).map(([k,t])=>`<option value="${k}" ${k==pc.iva?'selected':''}>${t}</option>`).join('')}</select>`)}${campo('Validez (días)',`<input type="number" name="dias" min="1" value="${esc(pc.dias)}">`)}</div>${campo('Plazo de ejecución',`<input name="plazo" value="${esc(pc.plazo)}" placeholder="Ej.: 3 días hábiles">`)}${campo('Forma de pago',`<input name="pago" value="${esc(pc.pago)}">`)}${campo('Observaciones',`<textarea name="notas" rows="2">${esc(pc.notas)}</textarea>`)}
- <p class="pc-t" id="pc-tot" role="status"></p><div class="fila"><button type="button" data-n="pcg">Guardar</button><button type="button" data-n="pcd">Descargar PDF</button><button type="button" data-n="pcw">Por WhatsApp</button></div><div id="pc-pv" class="pv" aria-live="polite"></div><p class="err" id="pc-err" role="alert"></p>
+ <p class="pc-t" id="pc-tot" role="status"></p><div class="fila"><button type="button" data-n="pcg">Guardar</button><button type="button" data-n="pcd">Descargar PDF</button><button type="button" data-n="pcw">Por WhatsApp</button><button type="button" data-n="pcm">Enviar por correo</button></div>${pc.enviado?`<p class="peq mut">Último envío: ${fdate(pc.enviado)} a ${esc(pc.enviadoA||'')}</p>`:''}<div id="pc-pv" class="pv" aria-live="polite"></div><p class="err" id="pc-err" role="alert"></p>
  <div class="fila pie"><button type="button" data-a="cerrar">Cerrar</button><button type="button" class="pri" data-n="pcpv">Vista previa PDF</button></div></form>`;
  totalCot()}
 function leeCot(){const f=$('#fc');if(!f||!pc)return;for(const k of ['p','cliente','correo','trabajo','iva','dias','plazo','pago','notas'])pc[k]=f.elements[k].value;
@@ -127,6 +127,7 @@ function guardaCot(msg){const q=datos();if(!q)return null;
 const archivo=q=>('Presupuesto_'+q.num+'_'+q.cliente).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w-]+/g,'_').replace(/_+$/,'')+'.pdf';
 async function accionCot(a,b){
  if(a=='pcg'){guardaCot('Presupuesto guardado');return}
+ if(a=='pcm')return correoCot(b);
  const q=guardaCot();if(!q)return;
  if(a=='pcw'){G.wsp(['Hola '+q.cliente.split(/\s+/)[0]+':','','Le enviamos el presupuesto N° '+q.num+(q.parcela?' para '+q.parcela:'')+'.','Total: '+clp(totales(q.items,q.iva).total)+'. Válido hasta el '+fdate(q.hasta)+'.','','Podemos enviarle el detalle en PDF.','','Saludos,','GEOTRAZADOS','Del terreno a la solución.'].join('\n'),pc.p);return}
  b.disabled=true;
@@ -135,13 +136,26 @@ async function accionCot(a,b){
   else{const pv=$('#pc-pv');pv.innerHTML='<p class="mut">Preparando la vista previa…</p>';try{await G.muestra(bl,pv);pv.scrollIntoView({block:'nearest'})}catch(x){pv.innerHTML='<p class="mut">No se pudo mostrar la vista previa. Igual puedes descargar el PDF.</p>'}}}
  catch(x){if(x?.code!='declined'){const e=$('#pc-err');if(e)e.textContent='No se pudo crear el PDF. Inténtalo otra vez.'}}
  b.disabled=false}
-const listaCots=n=>sec('Presupuestos',(n.cots||[]).length?n.cots.map(c=>`<div class="neg-fila"><span><b>${esc(c.num)}</b> · ${esc(c.cliente)} · ${clp(c.total)}<br><span class="peq mut">${fdate(c.fecha)}${c.p?' · '+esc(nombre(c.p)):''}</span></span><span><button class="pri" data-n="cotver" data-id="${esc(c.id)}">Abrir</button><button data-n="borra" data-l="cots" data-id="${esc(c.id)}">Eliminar</button></span></div>`).join(''):nada('Aún no hay presupuestos guardados.'),'<button class="pri" data-n="cotnueva">Nuevo presupuesto</button>');
+/* Envía el PDF al correo del cliente desde la cuenta de Google conectada; pide confirmar */
+async function correoCot(b){const gm=G.estado().gm,q=datos(),err=$('#pc-err');if(!q)return;
+ const para=q.correo,dice=t=>{if(err)err.textContent=t};
+ if(!/^[^@\s,;]+@[^@\s,;]+\.[^@\s,;]+$/.test(para))return dice('Escribe el correo del cliente en la casilla "Correo".');
+ if(!gm)return dice('El envío por correo no está disponible en esta cuenta.');
+ if(b.dataset.ok!=para){b.dataset.ok=para;b.textContent='Confirmar envío a '+para;return}
+ delete b.dataset.ok;b.disabled=true;b.textContent='Enviando…';const fin=()=>{b.disabled=false;b.textContent='Enviar por correo'};
+ const g=guardaCot();if(!g)return fin();
+ let pdf;try{pdf=(await haceCot(g)).output('datauristring').split(',')[1]}catch(x){fin();return dice('No se pudo crear el PDF. No se envió nada.')}
+ try{await gm.callTool('Gmail','send_message',{to:[para],subject:'Presupuesto '+g.num+' · GEOTRAZADOS',body:['Hola '+g.cliente.split(/\s+/)[0]+':','','Adjuntamos el presupuesto N° '+g.num+' en PDF'+(g.parcela?' para '+g.parcela:'')+'.','Total: '+clp(totales(g.items,g.iva).total)+'. Válido hasta el '+fdate(g.hasta)+'.','','Si le interesa, responda este correo y coordinamos una visita.','','Saludos,','GEOTRAZADOS','Del terreno a la solución.'].join('\n'),attachments:[{filename:archivo(g),mimeType:'application/pdf',content:pdf}]})}
+ catch(x){fin();return dice('No se confirmó el envío. Revisa "Enviados" en tu correo antes de reintentar.')}
+ const cid=pc.id;pc.enviado=hoy();pc.enviadoA=para;guarda(n=>{const c=(n.cots||[]).find(c=>c.id==cid);if(c){c.enviado=hoy();c.enviadoA=para}},'Presupuesto '+g.num+' enviado a '+para);
+ b.disabled=false;b.textContent='Enviado ✓'}
+const listaCots=n=>sec('Presupuestos',(n.cots||[]).length?n.cots.map(c=>`<div class="neg-fila"><span><b>${esc(c.num)}</b> · ${esc(c.cliente)} · ${clp(c.total)}<br><span class="peq mut">${fdate(c.fecha)}${c.p?' · '+esc(nombre(c.p)):''}${c.enviado?' · enviado '+fdate(c.enviado):''}</span></span><span><button class="pri" data-n="cotver" data-id="${esc(c.id)}">Abrir</button><button data-n="borra" data-l="cots" data-id="${esc(c.id)}">Eliminar</button></span></div>`).join(''):nada('Aún no hay presupuestos guardados.'),'<button class="pri" data-n="cotnueva">Nuevo presupuesto</button>');
 document.addEventListener('input',e=>{if(e.target.closest('#fc'))totalCot()});
 document.addEventListener('submit',e=>{if(e.target.id=='fc')e.preventDefault()});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b)return;const a=b.dataset.n;
  if(a=='cotnueva'){abreCot(b.dataset.p,b.dataset.v);return}
  if(a=='cotver'){abreCot('','',b.dataset.id);return}
- if(!/^pc(mas|q|g|pv|d|w)$/.test(a)||!pc)return;
+ if(!/^pc(mas|q|g|pv|d|w|m)$/.test(a)||!pc)return;
  if(a=='pcmas'||a=='pcq'){leeCot();const y=$('#dlg').scrollTop;if(a=='pcmas')pc.items.push(itemNuevo(b.dataset.v));else pc.items.splice(+b.dataset.i,1);pintaCot();$('#dlg').scrollTop=y;return}
  accionCot(a,b)});
 function dlgOferta(i){const n=N(),o=n.opor.find(o=>o.id==i),g=$('#dlg');if(!o)return;
