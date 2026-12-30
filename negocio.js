@@ -57,7 +57,7 @@ const emisor=()=>({nombre:'GEOTRAZADOS',rut:'',fono:'',correo:'',cond:'Los valor
 const siguiente=n=>'COT-'+hoy().slice(0,4)+'-'+String((n.folio||0)+1).padStart(3,'0');
 const clienteDe=o=>{const p=String(D.portafolios[o.p]?.propietario||'').trim();return lleno(p)?p:o.n};
 const leeItems=t=>String(t).split('\n').map(l=>l.split(';')).filter(a=>a[0]?.trim()).map(a=>({d:a[0].trim(),c:Math.max(1,num(a.length>2?a[1]:1)),v:num(a.length>2?a[2]:a[1]||0)}));
-function totales(items,iva){const suma0=items.reduce((s,i)=>s+i.c*i.v,0);
+function totales(items,iva){const suma0=items.reduce((s,i)=>s+Math.round(i.c*i.v),0);
  if(iva=='mas'){const t=Math.round(suma0*.19);return {neto:suma0,iva:t,total:suma0+t}}
  if(iva=='incl'){const neto=Math.round(suma0/1.19);return {neto,iva:suma0-neto,total:suma0}}
  return {neto:suma0,iva:0,total:suma0}}
@@ -74,17 +74,76 @@ async function haceCot(q){const J=await window.GEO.jspdf(),d=new J({unit:'pt',fo
  const izq=[q.cliente,...(q.parcela?[q.parcela]:[]),...(q.correo?[q.correo]:[])],dch=[E.nombre,...(E.rut?['RUT '+E.rut]:[]),...(E.fono?[E.fono]:[]),...(E.correo?[E.correo]:[])];
  izq.forEach((t,i)=>tx(parte(t,250,10)[0]||'',40,y+i*14,10,i==0));dch.forEach((t,i)=>tx(parte(t,230,10)[0]||'',320,y+i*14,10,i==0));
  y+=Math.max(izq.length,dch.length)*14+18;
+ if(q.trabajo){const t=parte(q.trabajo,515,10);tx('TRABAJO A REALIZAR',40,y,8,true,M);y+=15;t.forEach(l=>{if(y>760){d.addPage();y=60}tx(l,40,y,10);y+=13});y+=10}
  const cab=()=>{d.setFillColor(N0);d.rect(40,y,515,22,'F');tx('Detalle',50,y+15,9,true,'#ffffff');der('Cant.',385,y+15,9,true,'#ffffff');der('Valor unitario',470,y+15,9,true,'#ffffff');der('Total',545,y+15,9,true,'#ffffff');y+=22};cab();
- q.items.forEach((it,i)=>{const l=parte(it.d,290,10),h=Math.max(24,l.length*13+11);if(y+h>760){d.addPage();y=50;cab()}
-  if(i%2==0){d.setFillColor(A);d.rect(40,y,515,h,'F')}tx(l,50,y+16,10);der(String(it.c),385,y+16,10);der(clp(it.v),470,y+16,10);der(clp(it.c*it.v),545,y+16,10,true);y+=h});
+ const orden=q.items.some(x=>x.cat)?[...q.items].sort((a,b)=>PARTIDAS.indexOf(a.cat)-PARTIDAS.indexOf(b.cat)):q.items;let cat='';
+ orden.forEach((it,i)=>{const l=parte(it.d,270,10),h=Math.max(24,l.length*13+11);if(y+h+(it.cat&&it.cat!=cat?22:0)>760){d.addPage();y=50;cab()}
+  if(it.cat&&it.cat!=cat){cat=it.cat;tx(cat.toUpperCase(),50,y+16,8.5,true,O);der(clp(q.items.filter(x=>x.cat==cat).reduce((s,x)=>s+Math.round(x.c*x.v),0)),545,y+16,8.5,true,M);y+=22}
+  if(i%2==0){d.setFillColor(A);d.rect(40,y,515,h,'F')}tx(l,50,y+16,10);der(String(it.c).replace('.',',')+(it.u&&it.u!='global'?' '+it.u:''),385,y+16,10);der(clp(it.v),470,y+16,10);der(clp(Math.round(it.c*it.v)),545,y+16,10,true);y+=h});
  const t=totales(q.items,q.iva);if(y>640){d.addPage();y=50}y+=18;
  const fila=(k,v)=>{tx(k,360,y,10,false,M);der(v,545,y,10);y+=16};
  fila('Neto',clp(t.neto));fila(q.iva=='sin'?'IVA (exento)':'IVA 19 %',clp(t.iva));
  d.setFillColor(O);d.rect(350,y-6,205,26,'F');tx('TOTAL',360,y+11,11,true);der(clp(t.total),545,y+11,13,true);y+=44;
- tx('CONDICIONES',40,y,8,true,M);y+=14;const c=parte(IVAS[q.iva]+'. '+E.cond,515,9);tx(c,40,y,9);y+=c.length*12+44;
+ const cond=[IVAS[q.iva]+'. '+E.cond,q.plazo&&'Plazo de ejecución: '+q.plazo,q.pago&&'Forma de pago: '+q.pago,q.notas&&'Observaciones: '+q.notas].filter(Boolean);
+ tx('CONDICIONES',40,y,8,true,M);y+=14;cond.forEach(s=>parte(s,515,9).forEach(l=>{if(y>770){d.addPage();y=60}tx(l,40,y,9);y+=12}));y+=44;
  if(y>780){d.addPage();y=80}d.setDrawColor(M);d.setLineWidth(.6);d.line(40,y,230,y);d.line(365,y,555,y);tx(E.nombre,40,y+13,9,false,M);tx('Aceptación del cliente',365,y+13,9,false,M);
  tx('Este presupuesto no es un documento tributario.',40,815,8,false,M);
  return d}
+/* Presupuesto estructurado: cliente, trabajo, ítems por partida y condiciones. Solo administrador. */
+const PARTIDAS=['Mano de obra','Materiales','Equipos y maquinaria','Traslado y otros'];
+const UNIDADES=['global','jornada','hora','unidad','m','m²','m³','kg','ha','viaje'];
+let pc=null;
+const dec=v=>Math.max(0,+String(v).replace(',','.').replace(/[^\d.]/g,'')||0);
+const itemNuevo=cat=>({cat,d:'',u:'global',c:1,v:''});
+function abreCot(p,vid,cid){const n=N(),g=$('#dlg');
+ if(!G.estado().privOk)return G.aviso('Los datos aún no cargan. Intenta de nuevo.');
+ const ya=(n.cots||[]).find(c=>c.id==cid);
+ if(ya)pc=JSON.parse(JSON.stringify(ya));
+ else{const o=D.portafolios[p],v=D.visitas[vid],prop=String(o?.propietario||'').trim();
+  pc={id:'',num:siguiente(n),p:p||'',cliente:lleno(prop)?prop:'',correo:G.estado().PRIV[p]?.correo||'',trabajo:v?[v.titulo,v.detalle].filter(Boolean).join('. '):'',items:[itemNuevo('Mano de obra')],iva:'mas',dias:30,plazo:'',pago:'50 % al aceptar y 50 % al terminar',notas:''}}
+ pintaCot();if(!g.open)g.showModal()}
+function pintaCot(){const g=$('#dlg'),op=(l,s)=>l.map(x=>`<option ${x==s?'selected':''}>${x}</option>`).join('');
+ g.innerHTML=`<form id="fc" novalidate><h2>Presupuesto ${esc(pc.num)}</h2>
+ ${campo('Parcela (opcional)',`<select name="p">${opcParc(pc.p,'Sin parcela')}</select>`)}${campo('Cliente',`<input name="cliente" value="${esc(pc.cliente)}">`)}${campo('Correo (opcional)',`<input type="email" name="correo" value="${esc(pc.correo)}">`)}${campo('Trabajo a realizar',`<textarea name="trabajo" rows="3" placeholder="Ej.: Limpieza y poda del acceso">${esc(pc.trabajo)}</textarea>`)}
+ ${PARTIDAS.map(cat=>`<fieldset class="pc-c"><legend>${cat}</legend>${pc.items.map((it,i)=>it.cat!=cat?'':`<div class="pc-i" data-i="${i}"><input data-k="d" value="${esc(it.d)}" placeholder="Descripción" aria-label="Descripción"><div><label>Unidad<select data-k="u">${op(UNIDADES,it.u)}</select></label><label>Cantidad<input data-k="c" inputmode="decimal" value="${esc(it.c)}"></label><label>Valor unitario<input data-k="v" inputmode="numeric" value="${esc(it.v)}" placeholder="$"></label></div><button type="button" data-n="pcq" data-i="${i}">Quitar ítem</button></div>`).join('')}<button type="button" data-n="pcmas" data-v="${cat}">+ Agregar ítem</button></fieldset>`).join('')}
+ <div class="dos">${campo('Impuesto',`<select name="iva">${Object.entries(IVAS).map(([k,t])=>`<option value="${k}" ${k==pc.iva?'selected':''}>${t}</option>`).join('')}</select>`)}${campo('Validez (días)',`<input type="number" name="dias" min="1" value="${esc(pc.dias)}">`)}</div>${campo('Plazo de ejecución',`<input name="plazo" value="${esc(pc.plazo)}" placeholder="Ej.: 3 días hábiles">`)}${campo('Forma de pago',`<input name="pago" value="${esc(pc.pago)}">`)}${campo('Observaciones',`<textarea name="notas" rows="2">${esc(pc.notas)}</textarea>`)}
+ <p class="pc-t" id="pc-tot" role="status"></p><div class="fila"><button type="button" data-n="pcg">Guardar</button><button type="button" data-n="pcd">Descargar PDF</button><button type="button" data-n="pcw">Por WhatsApp</button></div><div id="pc-pv" class="pv" aria-live="polite"></div><p class="err" id="pc-err" role="alert"></p>
+ <div class="fila pie"><button type="button" data-a="cerrar">Cerrar</button><button type="button" class="pri" data-n="pcpv">Vista previa PDF</button></div></form>`;
+ totalCot()}
+function leeCot(){const f=$('#fc');if(!f||!pc)return;for(const k of ['p','cliente','correo','trabajo','iva','dias','plazo','pago','notas'])pc[k]=f.elements[k].value;
+ f.querySelectorAll('.pc-i').forEach(x=>{const it=pc.items[+x.dataset.i];x.querySelectorAll('[data-k]').forEach(c=>it[c.dataset.k]=c.value)})}
+const limpios=()=>pc.items.filter(i=>i.d.trim()||num(i.v)).map(i=>({cat:i.cat,d:i.d.trim(),u:i.u,c:dec(i.c),v:num(i.v)}));
+function totalCot(){leeCot();const t=totales(limpios(),pc.iva),e=$('#pc-tot');if(e)e.textContent='Neto '+clp(t.neto)+' · IVA '+clp(t.iva)+' · Total '+clp(t.total)}
+/* Datos para el PDF; null si falta algo */
+function datos(){leeCot();const items=limpios(),err=$('#pc-err'),mal=!pc.cliente.trim()?'Indica el nombre del cliente.':!items.length?'Agrega al menos un ítem con descripción y valor.':items.some(i=>!i.d||!i.v||!i.c)?'Cada ítem necesita descripción, cantidad y valor.':'';
+ if(err)err.textContent=mal;if(mal)return null;
+ const f=pc.fecha||hoy(),d=new Date(f+'T12:00');d.setDate(d.getDate()+(+pc.dias||30));
+ return {num:pc.num,fecha:f,hasta:d.toISOString().slice(0,10),cliente:pc.cliente.trim(),parcela:pc.p?nombre(pc.p):'',correo:pc.correo.trim(),iva:pc.iva,items,trabajo:pc.trabajo.trim(),plazo:pc.plazo.trim(),pago:pc.pago.trim(),notas:pc.notas.trim()}}
+/* Guarda el presupuesto y reserva el folio la primera vez */
+function guardaCot(msg){const q=datos();if(!q)return null;
+ guarda(n=>{n.cots=n.cots||[];if(!pc.id){pc.id=id();pc.num=q.num=siguiente(n);pc.fecha=q.fecha;n.folio=(n.folio||0)+1}
+  const x={...pc,total:totales(q.items,q.iva).total},i=n.cots.findIndex(c=>c.id==pc.id);i<0?n.cots.unshift(x):n.cots[i]=x},msg);
+ const h=$('#fc h2');if(h)h.textContent='Presupuesto '+pc.num;return q}
+const archivo=q=>('Presupuesto_'+q.num+'_'+q.cliente).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w-]+/g,'_').replace(/_+$/,'')+'.pdf';
+async function accionCot(a,b){
+ if(a=='pcg'){guardaCot('Presupuesto guardado');return}
+ const q=guardaCot();if(!q)return;
+ if(a=='pcw'){G.wsp(['Hola '+q.cliente.split(/\s+/)[0]+':','','Le enviamos el presupuesto N° '+q.num+(q.parcela?' para '+q.parcela:'')+'.','Total: '+clp(totales(q.items,q.iva).total)+'. Válido hasta el '+fdate(q.hasta)+'.','','Podemos enviarle el detalle en PDF.','','Saludos,','GEOTRAZADOS','Del terreno a la solución.'].join('\n'),pc.p);return}
+ b.disabled=true;
+ try{const bl=(await haceCot(q)).output('blob');
+  if(a=='pcd'){const d=G.estado().downloads;await d.save({filename:archivo(q),data:bl});G.aviso('PDF listo')}
+  else{const pv=$('#pc-pv');pv.innerHTML='<p class="mut">Preparando la vista previa…</p>';try{await G.muestra(bl,pv);pv.scrollIntoView({block:'nearest'})}catch(x){pv.innerHTML='<p class="mut">No se pudo mostrar la vista previa. Igual puedes descargar el PDF.</p>'}}}
+ catch(x){if(x?.code!='declined'){const e=$('#pc-err');if(e)e.textContent='No se pudo crear el PDF. Inténtalo otra vez.'}}
+ b.disabled=false}
+const listaCots=n=>sec('Presupuestos',(n.cots||[]).length?n.cots.map(c=>`<div class="neg-fila"><span><b>${esc(c.num)}</b> · ${esc(c.cliente)} · ${clp(c.total)}<br><span class="peq mut">${fdate(c.fecha)}${c.p?' · '+esc(nombre(c.p)):''}</span></span><span><button class="pri" data-n="cotver" data-id="${esc(c.id)}">Abrir</button><button data-n="borra" data-l="cots" data-id="${esc(c.id)}">Eliminar</button></span></div>`).join(''):nada('Aún no hay presupuestos guardados.'),'<button class="pri" data-n="cotnueva">Nuevo presupuesto</button>');
+document.addEventListener('input',e=>{if(e.target.closest('#fc'))totalCot()});
+document.addEventListener('submit',e=>{if(e.target.id=='fc')e.preventDefault()});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b)return;const a=b.dataset.n;
+ if(a=='cotnueva'){abreCot(b.dataset.p,b.dataset.v);return}
+ if(a=='cotver'){abreCot('','',b.dataset.id);return}
+ if(!/^pc(mas|q|g|pv|d|w)$/.test(a)||!pc)return;
+ if(a=='pcmas'||a=='pcq'){leeCot();const y=$('#dlg').scrollTop;if(a=='pcmas')pc.items.push(itemNuevo(b.dataset.v));else pc.items.splice(+b.dataset.i,1);pintaCot();$('#dlg').scrollTop=y;return}
+ accionCot(a,b)});
 function dlgOferta(i){const n=N(),o=n.opor.find(o=>o.id==i),g=$('#dlg');if(!o)return;
  const num0=o.cot||siguiente(n),prop=String(D.portafolios[o.p]?.propietario||'').trim().split(/\s+/)[0];
  const items=o.items?o.items.map(x=>x.d+' ; '+x.c+' ; '+x.v).join('\n'):o.serv+' ; 1 ; '+(o.monto||'');
@@ -149,7 +208,7 @@ function finanzas(n){const l=n.movs.slice().sort((a,b)=>b.fecha.localeCompare(a.
  return sec('Registrar movimiento',`<form class="card neg-f" data-nf="mov"><div class="dos">${campo('Tipo','<select name="tipo"><option value="ingreso">Cobro a cliente</option><option value="gasto">Gasto</option></select>')}${campo('Fecha',`<input type="date" name="fecha" value="${hoy()}" required>`)}</div><div class="dos">${campo('Monto','<input inputmode="numeric" name="monto" required placeholder="$">')}${campo('Parcela',`<select name="p">${opcParc()}</select>`)}</div>${campo('Concepto','<input name="concepto" required placeholder="Ej.: mantención de enero, combustible">')}<label class="neg-ch"><input type="checkbox" name="pagado"> Ya está pagado</label><button class="pri">Guardar</button></form>`)
  +sec('Movimientos',l.length?l.map(m=>`<div class="neg-fila"><span><b>${m.tipo=='gasto'?'−':'+'}${clp(m.monto)}</b> ${esc(m.concepto)}<br><span class="peq mut">${fdate(m.fecha)} · ${esc(nombre(m.p))} · ${m.tipo=='gasto'?'Gasto':m.pagado?'Pagado':m.fecha<hoy()?'Vencido':'Por cobrar'}</span></span><span>${m.tipo=='ingreso'?`<button data-n="pago" data-id="${m.id}">${m.pagado?'Marcar impago':'Marcar pagado'}</button>`:''}<button data-n="borra" data-l="movs" data-id="${m.id}">Eliminar</button></span></div>`).join(''):nada('Sin movimientos todavía.'),`<button data-n="csv">Exportar CSV</button>`)}
 function ventas(n){const orden={propuesta:0,visita:1,contacto:2,ganada:3,perdida:4},l=n.opor.slice().sort((a,b)=>orden[a.etapa]-orden[b.etapa]);
- return sec('Presupuesto oficial',datosEmisor())+sec('Embudo',`<div class="neg-k">${Object.entries(ETAPAS).map(([k,[t]])=>{const q=n.opor.filter(o=>o.etapa==k);return kpi(q.length,t,clp(suma(q)))}).join('')}</div>`)
+ return listaCots(n)+sec('Presupuesto oficial',datosEmisor())+sec('Embudo',`<div class="neg-k">${Object.entries(ETAPAS).map(([k,[t]])=>{const q=n.opor.filter(o=>o.etapa==k);return kpi(q.length,t,clp(suma(q)))}).join('')}</div>`)
  +sec('Nueva oportunidad',`<form class="card neg-f" data-nf="opor"><div class="dos">${campo('Cliente o prospecto','<input name="n" required>')}${campo('Correo (opcional)','<input type="email" name="correo">')}</div><div class="dos">${campo('Servicio','<input name="serv" required>')}${campo('Monto estimado','<input inputmode="numeric" name="monto" required placeholder="$">')}</div><div class="dos">${campo('Etapa',`<select name="etapa">${Object.entries(ETAPAS).map(([k,[t]])=>`<option value="${k}">${t}</option>`).join('')}</select>`)}${campo('Próximo seguimiento','<input type="date" name="prox">')}</div><button class="pri">Agregar</button></form>`)
  +sec('Oportunidades',l.length?l.map(o=>`<div class="neg-fila"><span><b>${esc(o.n)}</b> · ${clp(o.monto)}<br><span class="peq mut">${esc(o.serv)}${o.prox?' · seguimiento '+fdate(o.prox):''}${o.enviado?' · oferta enviada '+fdate(o.enviado):''}</span></span><span><select data-etapa="${o.id}" aria-label="Etapa">${Object.entries(ETAPAS).map(([k,[t]])=>`<option value="${k}" ${k==o.etapa?'selected':''}>${t}</option>`).join('')}</select>${['ganada','perdida'].includes(o.etapa)?'':`<button class="pri" data-n="ofrece" data-id="${o.id}">${o.enviado?'Volver a enviar':'Presupuesto y envío'}</button>`}<button data-n="borra" data-l="opor" data-id="${o.id}">Eliminar</button></span></div>`).join(''):nada('Sin oportunidades. Créalas aquí o desde los servicios sugeridos de cada parcela.'))}
 function exp(n){const k=kpis(n),g=G.estado().gm,l=n.opin.slice().sort((a,b)=>b.fecha.localeCompare(a.fecha));
@@ -224,6 +283,7 @@ document.addEventListener('submit',e=>{const f=e.target,t=f.dataset.nf;if(!t)ret
  if(t=='opin')guarda(n=>n.opin.push({id:id(),p:o.p,nota:Math.min(10,num(o.nota)),com:o.com.trim(),fecha:hoy()}),'Opinión guardada')});
 
 const st=document.createElement('style');st.textContent=`
+.pc-c{border:1.5px solid var(--lin);border-radius:12px;padding:10px;margin:10px 0;min-width:0}.pc-c legend{font-weight:700;padding:0 6px}.pc-i{display:grid;gap:8px;padding:8px 0;border-bottom:1px solid var(--lin);margin-bottom:8px}.pc-i>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.pc-i input,.pc-i select{width:100%;min-width:0}.pc-i button{justify-self:start}.pc-t{font-weight:700;font-size:17px;margin:12px 0}
 .neg-tabs{display:flex;gap:6px;overflow-x:auto;padding:2px 0 12px;margin-bottom:12px}.neg-tabs button{flex:none}.neg-tabs [aria-selected=true]{background:#e8731f;border-color:#e8731f;color:#1a1410}
 .neg-k{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px;margin-bottom:12px}html body .neg-k>.card{padding:12px;min-height:0}html body .neg-k .num{font-size:24px;overflow-wrap:anywhere}.neg-k b{font-size:13px}
 html body button.neg-acc{display:block;width:100%;text-align:left;border-radius:14px;margin-bottom:8px;border-left:6px solid var(--lin);white-space:normal}.neg-acc b,.neg-acc span{display:block}html body button.neg-acc.p1{border-left-color:#c0392b}html body button.neg-acc.p2{border-left-color:#e8731f}
