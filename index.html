@@ -228,7 +228,8 @@ html.est-cond main>section{margin-bottom:6px}
 details.pleg>summary{min-height:40px}
 .vista-r{gap:8px}
 .vista-r .pv-ini{min-height:34px;padding:5px 12px;font-size:13px;margin-right:auto;text-decoration:none;background:#e8731f;border-color:#e8731f;color:#1a1410}
-html.est-cond .cv-fila .pv-ini{flex:none;min-height:42px;padding:0 12px;margin:0;text-decoration:none;background:transparent;border-color:#e8731f;color:inherit;font-size:13px}
+html.est-cond .cv-fila .pv-ini{flex:none;width:42px;height:42px;min-height:0;padding:0;margin:0;border:0;border-radius:12px;overflow:hidden;background:#f7f2eb}
+html.est-cond .cv-fila .pv-ini img{display:block;border-radius:0!important}
 </style>
 <style>
 /* Inicio: resumen compacto y carga de visitas */
@@ -647,7 +648,7 @@ function compacta(){
  const caja=$('#vista .cargar');if(!caja)return;
  const ps=[...caja.querySelectorAll('.card')].map(c=>[c.querySelector('button').dataset.p,c.querySelector('b').textContent]),sec=caja.closest('section'),bv=$('#vista .vista-r');
  sec.innerHTML=`<div class="cv-fila">${ps.length==1?`<button type="button" class="pri cv-uno" data-a="visita" data-p="${esc(ps[0][0])}">＋ Cargar visita</button>`:`<details class="cv"><summary class="btn">＋ Cargar visita</summary><div>${ps.map(([id,n])=>`<button type="button" data-a="visita" data-p="${esc(id)}">${esc(n)}</button>`).join('')}</div></details>`}</div>`;
- if(bv){const b=bv.querySelector('button');b.textContent='⊞';b.title='Vista amplia';b.setAttribute('aria-label','Vista amplia');const pv=bv.querySelector('.pv-ini');if(pv){pv.textContent='Mi panel ↗';sec.firstChild.append(pv)}sec.firstChild.append(b);bv.remove()}
+ if(bv){const b=bv.querySelector('button');b.textContent='⊞';b.title='Vista amplia';b.setAttribute('aria-label','Vista amplia');const pv=bv.querySelector('.pv-ini');if(pv){pv.innerHTML='<img src="panel.png" alt="" width="42" height="42">';pv.title='Panel de mi vida';pv.setAttribute('aria-label','Panel de mi vida');sec.firstChild.append(pv)}sec.firstChild.append(b);bv.remove()}
 }
 function pintaInicio(av){const ps=parcelas(),ids=new Set(ps.map(q=>q[0])),v=Object.values(D.visitas).filter(x=>ids.has(x.p)),h0=hoy(),pl=plantas(),npl=Object.keys(D.planos).length,ok=Object.keys(D).every(k=>listo[k]),nom=p=>esc(D.portafolios[p]?.nombre||'');
  $('#cab').innerHTML='<div class="sello" role="img" aria-label="Logo de GEOTRAZADOS"></div><div><h1>GEOTRAZADOS</h1><p>Del terreno a la solución</p></div>';
@@ -667,7 +668,7 @@ function pintaInicio(av){const ps=parcelas(),ids=new Set(ps.map(q=>q[0])),v=Obje
  `<section>${sec('Últimas visitas')}${ult.length?ult.map(x=>`<a class="paso" href="#${esc(x.p)}-visitas"><div><b>${fdate(esc(x.fecha))}</b> · ${nom(x.p)}<p class="peq mut">${esc(x.titulo||'Sin título')}${x.resp?' · '+esc(x.resp):''}</p></div></a>`).join(''):'<p class="mut">Todavía no hay visitas registradas.</p>'}</section>`;
  const c=vistaEfectiva()=='cond';if(c)pliega();
  $('#vista').insertAdjacentHTML('afterbegin',`<div class="vista-r"><button type="button" data-a="vista" aria-pressed="${c}">${c?'⊞ Vista amplia':'⊟ Vista condensada'}</button></div>`);
- if(dueno)$('#vista .vista-r').insertAdjacentHTML('afterbegin','<a class="btn pv-ini" href="https://claude.ai/artifact/HDTfTS3Tc3NgqB3EqiizSY" target="_blank" rel="noopener">Panel de mi vida ↗</a>');if(c)compacta()}
+ if(dueno)$('#vista .vista-r').insertAdjacentHTML('afterbegin','<a class="btn pv-ini" href="https://claude.ai/artifact/HDTfTS3Tc3NgqB3EqiizSY" target="_blank" rel="noopener"><img src="panel.png" alt="" width="28" height="28" style="border-radius:8px">Panel de mi vida ↗</a>');if(c)compacta()}
 document.addEventListener('click',e=>{if(!e.target.closest('[data-a="vista"]'))return;try{localStorage.geoVista=vistaEfectiva()=='cond'?'amplia':'cond'}catch(x){}aplicaEstilo();pinta()});
 function inicioViejo(av){const ps=parcelas(),v=Object.values(D.visitas).filter(x=>ps.some(q=>q[0]==x.p)),u=v.map(x=>x.fecha).filter(Boolean).sort().at(-1),x=v.map(q=>q.prox).filter(q=>q&&q>=hoy()).sort()[0],pl=plantas(),n=Object.keys(D.planos).length,ok=Object.keys(D).every(k=>listo[k]);
  $('#cab').innerHTML='<div class="sello" role="img" aria-label="Logo de GEOTRAZADOS"></div><div><h1>GEOTRAZADOS</h1><p>Del terreno a la solución</p></div>';
@@ -740,7 +741,7 @@ const vistaEfectiva=()=>{const g=estiloActual(),l=vistaLocal();return l=='cond'?
 function aplicaEstilo(){const v=vistaEfectiva();document.documentElement.classList.toggle('est-opt',v=='opt');document.documentElement.classList.toggle('est-mod',v=='mod'||v=='cond');document.documentElement.classList.toggle('est-cond',v=='cond');try{localStorage.geoEstilo=estiloActual()}catch(e){}}
 function pintaAdmin(av){document.title='Administrador · GEOTRAZADOS';$('#cab').innerHTML='<h1>Administrador</h1><p>Negocio y apariencia</p>';
  if(!dueno){$('#vista').innerHTML=av+'<p class="mut">Este apartado es solo para el administrador.</p>';return}
- $('#cab').insertAdjacentHTML('beforeend','<p style="margin-top:14px"><a class="btn" href="https://claude.ai/artifact/HDTfTS3Tc3NgqB3EqiizSY" target="_blank" rel="noopener" style="text-decoration:none;background:var(--nar);border-color:var(--nar);color:var(--neg)">Panel de mi vida ↗</a></p>');
+ $('#cab').insertAdjacentHTML('beforeend','<p style="margin-top:14px"><a class="btn" href="https://claude.ai/artifact/HDTfTS3Tc3NgqB3EqiizSY" target="_blank" rel="noopener" style="text-decoration:none;background:var(--nar);border-color:var(--nar);color:var(--neg)"><img src="panel.png" alt="" width="28" height="28" style="border-radius:8px">Panel de mi vida ↗</a></p>');
  const v=estiloActual(),ap=`<section><div class="sec"><h2>Estilo visual</h2></div><p class="mut" style="margin-bottom:14px">El estilo elegido se aplica a todas las personas que visiten la página.</p><div class="cards">${ESTILOS.map(([k,n,t,c1,c2,c3])=>`<div class="card ${k==v?'ahora':''}"><div aria-hidden="true" style="border:1px solid var(--lin);border-radius:10px;overflow:hidden;margin-bottom:12px;background:${c2}"><div style="height:30px;background:${c1};border-bottom:3px solid #e8731f"></div><div style="display:flex;gap:8px;padding:12px">${[1,2,3].map(()=>`<i style="flex:1;height:34px;border-radius:8px;background:${c3};border:1px solid #e6dacb"></i>`).join('')}</div></div><h3>${n}</h3><p class="peq mut" style="margin:6px 0 12px">${t}</p><button class="${k==v?'':'pri'}" data-a="estilo" data-id="${k}" ${k==v||!listo.ajustes?'disabled':''}>${k==v?'En uso':'Usar este estilo'}</button></div>`).join('')}</div></section>`;
  if(window.NEGO?.pintaNeg)NEGO.pintaNeg(av,ap);else $('#vista').innerHTML=av+ap}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-a="estilo"]');if(!b)return;const v=b.dataset.id;try{localStorage.removeItem('geoVista')}catch(x){}if(D.ajustes.estilo){D.ajustes.estilo.v=v;marca('ajustes/estilo','v')}else await crea('ajustes/estilo',{v}).catch(()=>{delete D.ajustes.estilo;aviso('No se pudo guardar el estilo.')});pinta()});
