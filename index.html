@@ -322,7 +322,7 @@ html body nav a.ptab{display:flex;flex-direction:column;align-items:center;gap:3
 .subl{border-left:2px solid var(--lin);padding-left:10px;margin-top:6px}
 .sub{display:flex;align-items:center;gap:8px;min-height:40px}.sub input[type=checkbox]{width:20px;height:20px}
 .sub textarea,.sub>span{flex:1;min-width:0;min-height:36px;font-size:15px;padding:6px 8px}.sub .ok{color:var(--mut);text-decoration:line-through}
-.card .sub textarea{margin-top:0}.subl .nueva{margin-top:6px}
+.card .sub textarea{margin-top:0}.gt .subs{margin:10px 0 0}.subl .nueva{margin-top:6px}
 </style>
 <div id="tools" popover aria-label="Tools"><a href="#pointer">Pointer</a><a href="#plano">Plano</a><a href="#admin" hidden>Administrador</a><a href="tejas.html">Inspección</a></div>
 <nav hidden aria-label="Secciones"><div class="w nv"><div id="tabs"></div><button type="button" id="tema"></button></div></nav>
@@ -451,18 +451,18 @@ const PROP=[
  [/revisar|verificar|evaluar/i,['Inspeccionar en terreno','Fotografiar lo encontrado','Anotar fallas y prioridad','Definir la reparación y su fecha']]];
 const sugSub=t=>(PROP.find(([r])=>r.test(t||''))?.[1]||['Revisar el estado en terreno','Definir materiales, herramientas y fecha','Ejecutar el trabajo','Registrar con fotos y observaciones']).map(x=>({t:x,h:false}));
 let subAb=new Set();
-const subtareas=(A,i,x)=>{const k=A+'|'+i,cli=window.ACCESO?.rol=='cliente',prop=!Array.isArray(x.s),l=prop?(cli?[]:sugSub(x.t)):x.s;if(solo&&!l.length)return '';
+const subtareas=(A,i,x,so=solo)=>{const k=A+'|'+i,cli=window.ACCESO?.rol=='cliente',prop=!Array.isArray(x.s),l=prop?(cli?[]:sugSub(x.t)):x.s;if(so&&!l.length)return '';
  const n=l.filter(y=>y.h).length,d=`data-p="${esc(A)}" data-i="${i}"`,id=(A+'-s'+i).replace(/[^\w-]/g,'-');
- return `<div class="subs"><button type="button" class="subb" data-sa="ver" ${d} id="${id}" aria-expanded="${subAb.has(k)}">${subAb.has(k)?'▾':'▸'} Subtareas ${prop?`sugeridas (${l.length})`:`${n}/${l.length}`}</button>`+(!subAb.has(k)?'':`<div class="subl">${l.map((y,j)=>`<div class="sub"><input type="checkbox" id="${id}-c${j}" data-sc="${j}" ${d} ${y.h?'checked':''} ${solo?'disabled':''} aria-label="Hecha: ${esc(y.t)}">${solo?`<span class="${y.h?'ok':''}">${esc(y.t)}</span>`:`<textarea rows="1" id="${id}-t${j}" data-st="${j}" ${d} class="${y.h?'ok':''}" aria-label="Subtarea ${j+1}">${esc(y.t)}</textarea><button type="button" class="x" data-sa="quitar" data-j="${j}" ${d} aria-label="Eliminar ${esc(y.t)}">×</button>`}</div>`).join('')}${solo?(prop?'<p class="peq mut">Propuesta. Para cambiarla, pasa a modo editar.</p>':''):`<form class="nueva" data-sf="1" ${d}><input id="${id}-n" placeholder="Nueva subtarea" aria-label="Nueva subtarea" autocomplete="off"><button>Agregar</button></form>${prop?'<p class="peq mut">Propuesta: márcala, edítala, elimina o agrega.</p>':`<button type="button" class="subb" data-sa="prop" ${d}>Volver a la propuesta</button>`}`}</div>`)+'</div>'};
+ return `<div class="subs"><button type="button" class="subb" data-sa="ver" ${d} id="${id}" aria-expanded="${subAb.has(k)}">${subAb.has(k)?'▾':'▸'} Subtareas ${prop?`sugeridas (${l.length})`:`${n}/${l.length}`}</button>`+(!subAb.has(k)?'':`<div class="subl">${l.map((y,j)=>`<div class="sub"><input type="checkbox" id="${id}-c${j}" data-sc="${j}" ${d} ${y.h?'checked':''} ${so?'disabled':''} aria-label="Hecha: ${esc(y.t)}">${so?`<span class="${y.h?'ok':''}">${esc(y.t)}</span>`:`<textarea rows="1" id="${id}-t${j}" data-st="${j}" ${d} class="${y.h?'ok':''}" aria-label="Subtarea ${j+1}">${esc(y.t)}</textarea><button type="button" class="x" data-sa="quitar" data-j="${j}" ${d} aria-label="Eliminar ${esc(y.t)}">×</button>`}</div>`).join('')}${so?(prop?'<p class="peq mut">Propuesta. Para cambiarla, pasa a modo editar.</p>':''):`<form class="nueva" data-sf="1" ${d}><input id="${id}-n" placeholder="Nueva subtarea" aria-label="Nueva subtarea" autocomplete="off"><button>Agregar</button></form>${n?`<button type="button" class="subb" data-sa="limpiar" ${d}>Desmarcar todas</button> `:''}${prop?'<p class="peq mut">Propuesta: márcala, edítala, elimina o agrega.</p>':`<button type="button" class="subb" data-sa="prop" ${d}>Volver a la propuesta</button>`}`}</div>`)+'</div>'};
 /* guarda la propuesta como lista propia la primera vez que se toca */
 const tocaSub=(A,i,fn,ya)=>{const o=doc(A);if(!o)return;const l=copia(arr(o.tareas)),x=l[i];if(!x)return;if(!Array.isArray(x.s))x.s=sugSub(x.t);fn(x);o.tareas=l;marca(A,'tareas');if(!ya)pinta()};
 const fija=id=>{pinta();document.getElementById(id)?.focus({preventScroll:true});document.querySelectorAll('#vista .subs textarea').forEach(alto)};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-sa]');if(!b||b.tagName!='BUTTON')return;const {p:A,i,j,sa}=b.dataset,k=A+'|'+i;
  if(sa=='ver'){subAb.has(k)?subAb.delete(k):subAb.add(k);return fija(b.id)}
  if(solo)return;const antes=copia(arr(doc(A)?.tareas));
- tocaSub(A,+i,x=>{if(sa=='quitar')x.s.splice(+j,1);else delete x.s},true);
+ tocaSub(A,+i,x=>{if(sa=='quitar')x.s.splice(+j,1);else if(sa=='limpiar'){x.s.forEach(y=>y.h=false);x.h=false}else delete x.s},true);
  if(sa=='prop'){const o=doc(A),l=copia(o.tareas);delete l[+i].s;o.tareas=l}
- pinta();aviso(sa=='quitar'?'Subtarea eliminada':'Propuesta restaurada',()=>{const o=doc(A);if(o){o.tareas=antes;marca(A,'tareas');pinta()}})});
+ pinta();aviso(sa=='quitar'?'Subtarea eliminada':sa=='limpiar'?'Subtareas desmarcadas':'Propuesta restaurada',()=>{const o=doc(A);if(o){o.tareas=antes;marca(A,'tareas');pinta()}})});
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset?.sc==null||solo)return;const id=t.id;
  tocaSub(t.dataset.p,+t.dataset.i,x=>{x.s[+t.dataset.sc].h=t.checked;x.h=x.s.every(y=>y.h)},true);fija(id)});
 document.addEventListener('input',e=>{const t=e.target;if(t.dataset?.st==null||solo)return;tocaSub(t.dataset.p,+t.dataset.i,x=>{x.s[+t.dataset.st].t=t.value},true)});
@@ -961,7 +961,7 @@ window.NEGO={muestra:(b,el)=>muestraPDF(b,el),D,esc,hoy,arr,areasDe,visitasDe,pa
  async ponPrecios(items){if(D.ajustes.precios){D.ajustes.precios.items=items;marca('ajustes/precios','items')}else await crea('ajustes/precios',{items}).catch(()=>{delete D.ajustes.precios;aviso('No se pudo guardar el precio.')});pinta()},wsp:(t,p)=>dlgWsp(t,p),estado:()=>({PRIV,privOk,db,gm,downloads,listo:['portafolios','areas','visitas'].every(k=>listo[k])})};
 
 /* Puente para gestion.js */
-window.GEST={ic,D,marca,crea,esc,hoy,arr,areasDe,visitasDe,aviso,pinta,downloads:()=>downloads,listo:()=>!!listo.gestion,editar:()=>{ver=false;pinta()}};
+window.GEST={subtareas,ic,D,marca,crea,esc,hoy,arr,areasDe,visitasDe,aviso,pinta,downloads:()=>downloads,listo:()=>!!listo.gestion,editar:()=>{ver=false;pinta()}};
 /* Puente para plano.js */
 const GEO=window.GEO={listo,fsrc:o=>fsrc(o),dueno:()=>dueno||!!window.PERFIL?.puede('plantas'),D,crea,aviso,opP,esc,hoy,arr,okid,pinta,assets:()=>assets,downloads:()=>downloads,
  jspdf:async()=>{if(!window.jspdf)await carga('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');return window.jspdf.jsPDF},listo:()=>!!listo.planos};

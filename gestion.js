@@ -50,10 +50,10 @@ const clp=n=>'$'+String(Math.round(n||0)).replace(/\B(?=(\d{3})+(?!\d))/g,'.');
 
 /* Herramientas de la parcela y las tareas de cada una */
 function herramientas(p){
- const h={};for(const k in HERR)h[k]={...HERR[k],k,tareas:[]};
+ const h={};for(const k in HERR)h[k]={...HERR[k],k,tareas:[],ref:[]};
  for(const a of G.areasDe(p)){let k=ICONOS[a.icono];
-  if(!k){k='a'+a.id;h[k]={k,n:a.nombre,i:a.icono,tareas:[],log:{t:'Registro de trabajos',b:'Guardar',f:[['que','Trabajo realizado','texto'],['nota','Observación','texto']]}}}
-  for(const t of arr(a.tareas)){const d=k=='quincho'&&AGUA.test(t.t)?'piscina':k;h[d].tareas.push(t.t)}}
+  if(!k){k='a'+a.id;h[k]={k,n:a.nombre,i:a.icono,tareas:[],ref:[],log:{t:'Registro de trabajos',b:'Guardar',f:[['que','Trabajo realizado','texto'],['nota','Observación','texto']]}}}
+  arr(a.tareas).forEach((t,i)=>{const d=k=='quincho'&&AGUA.test(t.t)?'piscina':k;h[d].tareas.push(t.t);h[d].ref.push(['areas/'+a.id,i,t])})}
  const {informe,gastos,...r}=h;return {...r,gastos,informe}}
 
 function estadoT(p,k,t){const r=arr(doc(p,k).tareas).find(x=>x.t==t)||{},d=r.d??sug(t),u=r.u||'',prox=u&&d?suma(u,d):'';
@@ -102,7 +102,7 @@ G.vista=(p,solo)=>{
  let cuerpo='';
  if(k=='informe')cuerpo=`<section><div class="sec"><h2>Informe mensual</h2><input type="month" id="g-mes" value="${mes}" aria-label="Mes del informe" style="width:auto"></div><pre class="gi" id="g-inf">${esc(informe(p))}</pre><div class="fila"><button class="pri" data-g="copiar">Copiar texto</button><button data-g="bajar" ${G.downloads()?'':'hidden'}>Descargar</button></div></section>`;
  else{
-  if(h.tareas.length)cuerpo+=`<section><div class="sec"><h2>Tareas de ${esc(h.n.toLowerCase())}</h2></div>${h.tareas.map((t,i)=>{const e=estadoT(p,k,t);return `<div class="gt ${e.c}"><b>${esc(t)}</b><p class="peq mut">${esc(e.txt)}</p>${solo?'':`<div class="fila"><button class="pri" data-g="hecho" data-t="${i}" ${e.u==hoy()?'disabled':''}>${e.u==hoy()?'Hecha hoy ✓':'Hecha hoy'}</button><select data-gf="${i}" aria-label="Frecuencia">${FREC.map(([d,n])=>`<option value="${d}" ${d==e.d?'selected':''}>${n}</option>`).join('')}</select><label class="peq">Última vez <input type="date" data-gu="${i}" value="${e.u}" max="${hoy()}"></label></div>`}</div>`}).join('')}</section>`;
+  if(h.tareas.length)cuerpo+=`<section><div class="sec"><h2>Tareas de ${esc(h.n.toLowerCase())}</h2></div>${h.tareas.map((t,i)=>{const e=estadoT(p,k,t);return `<div class="gt ${e.c}" data-gt="${i}"><b>${esc(t)}</b><p class="peq mut">${esc(e.txt)}</p>${solo?'':`<div class="fila"><button class="pri" data-g="hecho" data-t="${i}" ${e.u==hoy()?'disabled':''}>${e.u==hoy()?'Hecha hoy ✓':'Hecha hoy'}</button><select data-gf="${i}" aria-label="Frecuencia">${FREC.map(([d,n])=>`<option value="${d}" ${d==e.d?'selected':''}>${n}</option>`).join('')}</select><label class="peq">Última vez <input type="date" data-gu="${i}" value="${e.u}" max="${hoy()}"></label></div>`}${G.subtareas(...h.ref[i],solo||!!window.PERFIL?.soloLectura(p,'areas'))}</div>`}).join('')}</section>`;
   cuerpo+=(k=='gas'&&!solo?'<p class="peq mut" style="margin-bottom:12px">Esta página es pública: anote solo teléfonos de empresas, no datos personales.</p>':'')+bloque(p,h,'log',solo)+bloque(p,h,'items',solo);
   if(k=='jardin')cuerpo+=`<p><a href="#${esc(p)}-plantas">Ver el censo de plantas de la parcela</a></p>`}
  return `<section><div class="sec"><h2>Gestión de tareas</h2>${solo?'<button class="pri" data-g="editar">Registrar trabajos</button>':''}</div><p class="mut" style="margin-bottom:12px">${v?`<span class="al">${v} tarea${v>1?'s':''} vencida${v>1?'s':''}</span>`:'Sin tareas vencidas'}${pr?` · ${pr} por vencer esta semana`:''}</p><div class="gh">${menu}</div></section>${cuerpo}`};
@@ -121,6 +121,9 @@ document.addEventListener('change',e=>{const t=e.target;if(!actual)return;const 
  if(t.dataset.gf!=null){ponTarea(p,k,tarea(+t.dataset.gf),{d:+t.value});G.pinta()}
  if(t.dataset.gu!=null){t.value?marcaHecha(tarea(+t.dataset.gu),t.value):ponTarea(p,k,tarea(+t.dataset.gu),{u:''});t.blur();G.pinta()}
  if(t.dataset.gs){const l=arr(doc(p,k)[t.dataset.gs]).map(x=>({...x}));l[+t.dataset.i][t.dataset.c]=t.value;guarda(p,k,t.dataset.gs,l);t.blur();G.pinta()}});
+/* al completar todas las subtareas, la tarea queda hecha hoy */
+document.addEventListener('change',e=>{const t=e.target,c=t.dataset.sc!=null&&t.checked&&t.closest('[data-gt]');if(!c||!actual)return;
+ if(G.D.areas[t.dataset.p.split('/')[1]]?.tareas[+t.dataset.i]?.h){marcaHecha(tarea(+c.dataset.gt),hoy());G.pinta();G.aviso('Tarea registrada')}});
 document.addEventListener('submit',e=>{const f=e.target;if(f.dataset.g!='alta'||!actual)return;e.preventDefault();const {p,k}=actual,l=f.dataset.l,x={};
  for(const [n,v] of new FormData(f))x[n]=String(v).trim();
  const def=herramientas(p)[k][l];const [c1,n1,t1]=def.f[0];if(t1=='texto'&&!x[c1])return G.aviso('Completa el campo «'+n1+'» antes de guardar.');
