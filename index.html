@@ -230,6 +230,9 @@ details.pleg>summary{min-height:40px}
 .vista-r .pv-ini{min-height:34px;padding:5px 12px;font-size:13px;margin-right:auto;text-decoration:none;background:#e8731f;border-color:#e8731f;color:#1a1410}
 html.est-cond .cv-fila .pv-ini{flex:none;width:42px;height:42px;min-height:0;padding:0;margin:0;border:0;border-radius:12px;overflow:hidden;background:#f7f2eb}
 html.est-cond .cv-fila .pv-ini img{display:block;border-radius:0!important}
+.cv-fila b{font-size:22px;line-height:1}
+.cv-fila svg{width:52px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+html.est-cond .cv-fila .cv-uno{font-size:inherit;width:auto}
 </style>
 <style>
 /* Inicio: resumen compacto y carga de visitas */
@@ -643,11 +646,13 @@ function pliega(){[...$('#vista').querySelectorAll(':scope>section')].forEach(s=
  const d=document.createElement('details');d.className='pleg';d.open=plegAbiertas.has(t);h.parentNode.remove();d.append(...s.childNodes);d.insertAdjacentHTML('afterbegin',`<summary><h2>${esc(t)}</h2><span>${esc(dato||'')}</span></summary>`);d.addEventListener('toggle',()=>d.open?plegAbiertas.add(t):plegAbiertas.delete(t));s.append(d)})}
 /* Condensado: indicadores solo con ícono y número, y «Cargar visita» en un único botón */
 const ICONOS=['<path d="M4 7l6-3 10 4-3 11-12-2z"/>','<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M9 15l2 2 4-4"/>','<path d="M5 19C5 9 11 5 20 5c0 10-6 14-14 13M5 20c2-5 5-8 9-10"/>','<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/>'];
+/* Pala y tijera de podar: representan la visita a terreno */
+const ICONO_VISITA='<b aria-hidden="true">＋</b><svg viewBox="0 0 52 24" aria-hidden="true"><path d="M9 2h6M12 2v11M7 13h10v3c0 3-2 5-5 6-3-1-5-3-5-6z"/><circle cx="33" cy="18.5" r="3"/><circle cx="45" cy="18.5" r="3"/><path d="M35 16L45 3M43 16L33 3"/></svg>';
 function compacta(){
  $('#vista').querySelectorAll('.res .cards.c4>.card').forEach((a,i)=>{const n=a.querySelector('.num').textContent,t=n+' '+a.querySelector('b').textContent.toLowerCase();a.setAttribute('aria-label',t);a.title=t;a.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true">${ICONOS[i]||''}</svg><span class="num">${esc(n)}</span>`});
  const caja=$('#vista .cargar');if(!caja)return;
  const ps=[...caja.querySelectorAll('.card')].map(c=>[c.querySelector('button').dataset.p,c.querySelector('b').textContent]),sec=caja.closest('section'),bv=$('#vista .vista-r');
- sec.innerHTML=`<div class="cv-fila">${ps.length==1?`<button type="button" class="pri cv-uno" data-a="visita" data-p="${esc(ps[0][0])}">＋ Cargar visita</button>`:`<details class="cv"><summary class="btn">＋ Cargar visita</summary><div>${ps.map(([id,n])=>`<button type="button" data-a="visita" data-p="${esc(id)}">${esc(n)}</button>`).join('')}</div></details>`}</div>`;
+ sec.innerHTML=`<div class="cv-fila">${ps.length==1?`<button type="button" class="pri cv-uno" data-a="visita" data-p="${esc(ps[0][0])}" aria-label="Cargar visita" title="Cargar visita">${ICONO_VISITA}</button>`:`<details class="cv"><summary class="btn" aria-label="Cargar visita" title="Cargar visita">${ICONO_VISITA}</summary><div>${ps.map(([id,n])=>`<button type="button" data-a="visita" data-p="${esc(id)}">${esc(n)}</button>`).join('')}</div></details>`}</div>`;
  if(bv){const b=bv.querySelector('button');b.textContent='⊞';b.title='Vista amplia';b.setAttribute('aria-label','Vista amplia');const pv=bv.querySelector('.pv-ini');if(pv){pv.innerHTML='<img src="panel.png" alt="" width="42" height="42">';pv.title='Panel de mi vida';pv.setAttribute('aria-label','Panel de mi vida');sec.firstChild.append(pv)}sec.firstChild.append(b);bv.remove()}
 }
 function pintaInicio(av){const ps=parcelas(),ids=new Set(ps.map(q=>q[0])),v=Object.values(D.visitas).filter(x=>ids.has(x.p)),h0=hoy(),pl=plantas(),npl=Object.keys(D.planos).length,ok=Object.keys(D).every(k=>listo[k]),nom=p=>esc(D.portafolios[p]?.nombre||'');
