@@ -317,6 +317,12 @@ html body nav a.ptab{display:flex;flex-direction:column;align-items:center;gap:3
  html[lang] body .gh .gic svg{width:18px;height:18px;margin:0 0 2px}
  html[lang] body .gh small{font-size:10px;line-height:1.2}
 }
+/* subtareas */
+.subs{margin:0 0 8px 36px}.subb{min-height:34px;padding:4px 10px;font-size:13px}
+.subl{border-left:2px solid var(--lin);padding-left:10px;margin-top:6px}
+.sub{display:flex;align-items:center;gap:8px;min-height:40px}.sub input[type=checkbox]{width:20px;height:20px}
+.sub textarea,.sub>span{flex:1;min-width:0;min-height:36px;font-size:15px;padding:6px 8px}.sub .ok{color:var(--mut);text-decoration:line-through}
+.card .sub textarea{margin-top:0}.subl .nueva{margin-top:6px}
 </style>
 <div id="tools" popover aria-label="Tools"><a href="#pointer">Pointer</a><a href="#plano">Plano</a><a href="#admin" hidden>Administrador</a><a href="tejas.html">Inspección</a></div>
 <nav hidden aria-label="Secciones"><div class="w nv"><div id="tabs"></div><button type="button" id="tema"></button></div></nav>
@@ -407,8 +413,61 @@ const ed=(p,r,v,ph,lbl,x='')=>solo?`<span class="val${v?'':' mut'}">${esc(v||(/^
 const quitar=(p,r,i,q)=>`<button class="x" data-a="quitar" data-p="${esc(p)}" data-r="${r}" data-i="${i}" aria-label="Eliminar ${esc(q)}">×</button>`;
 const datos=(p,l)=>arr(l).map((f,i)=>`<div class="dato ${edit?'e':''}">${edit?ed(p,`ficha.${i}.k`,f.k,'Nombre del dato'):`<b>${esc(f.k)}</b>`}${ed(p,`ficha.${i}.v`,f.v,'Por completar',f.k)}${edit?quitar(p,'ficha',i,f.k):''}</div>`).join('');
 const masDato=p=>edit?`<button data-a="masdato" data-p="${esc(p)}" style="margin-top:10px">Agregar dato</button>`:'';
-const tareas=(p,r,l)=>arr(l).map((t,i)=>`<div class="tarea">${edit?ed(p,`${r}.${i}.t`,t.t,'Tarea')+quitar(p,r,i,t.t):`<label><input type="checkbox" id="${esc((p+'-'+r+i).replace(/[^\w-]/g,'-'))}" data-p="${esc(p)}" data-r="${r}.${i}.h" ${t.h?'checked':''} ${solo?'disabled':''}><span class="${t.h?'ok':''}">${esc(t.t)}</span></label>`}</div>`).join('')+(solo?'':`<form class="nueva" data-f="tarea" data-p="${esc(p)}" data-r="${r}"><input id="${esc((p+'-n-'+r).replace(/[^\w-]/g,'-'))}" placeholder="Nueva tarea" aria-label="Nueva tarea" autocomplete="off"><button>Agregar</button></form>`);
+const tareas=(p,r,l)=>arr(l).map((t,i)=>`<div class="tarea">${edit?ed(p,`${r}.${i}.t`,t.t,'Tarea')+quitar(p,r,i,t.t):`<label><input type="checkbox" id="${esc((p+'-'+r+i).replace(/[^\w-]/g,'-'))}" data-p="${esc(p)}" data-r="${r}.${i}.h" ${t.h?'checked':''} ${solo?'disabled':''}><span class="${t.h?'ok':''}">${esc(t.t)}</span></label>`}</div>${p.startsWith('areas/')?subtareas(p,i,t):''}`).join('')+(solo?'':`<form class="nueva" data-f="tarea" data-p="${esc(p)}" data-r="${r}"><input id="${esc((p+'-n-'+r).replace(/[^\w-]/g,'-'))}" placeholder="Nueva tarea" aria-label="Nueva tarea" autocomplete="off"><button>Agregar</button></form>`);
 const okid=id=>/^[\w-]+$/.test(id);
+/* subtareas de cada tarea de área: {t,h,s:[{t,h}]}; sin "s" se muestra la propuesta */
+const PROP=[
+ [/marca y modelo/i,['Fotografiar la placa de la bomba','Anotar filtros: tipo y medida','Anotar válvulas y programador','Guardar datos en la ficha técnica']],
+ [/cloro|\bpH\b/i,['Revisar el nivel del agua','Medir cloro y pH','Ajustar productos químicos','Registrar valores y productos usados']],
+ [/(limpiar|limpieza).*piscina/i,['Retirar hojas y suciedad de la superficie','Cepillar paredes y línea de agua','Aspirar el fondo','Vaciar canastillos y registrar la fecha']],
+ [/drenaje|humedad/i,['Revisar rejillas, canales y desagües','Retirar hojas y sedimentos','Buscar manchas de humedad o filtraciones','Fotografiar y anotar reparaciones']],
+ [/jard[ií]n.*maleza|retirar malezas/i,['Cortar pasto y orillar','Retirar malezas de raíz','Recoger hojas secas y restos de poda','Fotografiar antes y después']],
+ [/programar.*riego|ajustar.*riego/i,['Revisar la programación actual','Ajustar horarios y duración por sector','Probar el programa','Anotar la fecha y el ajuste hecho']],
+ [/reposici[oó]n|replantar/i,['Identificar plantas secas o dañadas','Buscar la causa: riego, suelo o plaga','Elegir especies y cantidad','Plantar, regar y registrar']],
+ [/bomba.*filtro|filtro.*piscina/i,['Cortar la energía antes de intervenir','Limpiar canastillos y prefiltro','Revisar presión y hacer retrolavado','Buscar fugas y ruidos en la bomba','Probar funcionamiento y fotografiar']],
+ [/calidad del agua|tratamiento/i,['Medir cloro y pH','Ajustar productos químicos','Limpiar superficie, paredes y fondo','Registrar valores y productos usados']],
+ [/cobertura|cierre en invierno/i,['Medir el vaso de la piscina','Cotizar cobertor o cierre','Definir fecha de cierre y de reapertura','Dejar programado el tratamiento de invierno']],
+ [/parrilla|chimenea|mobiliario/i,['Limpiar parrilla y retirar cenizas','Revisar tiraje y ducto de la chimenea','Revisar mobiliario y fijaciones','Anotar reparaciones necesarias y fotografiar']],
+ [/techumbre|canales|canaletas/i,['Revisar cubierta: tejas o planchas sueltas','Limpiar canales y bajadas','Revisar sellos, hojalatería y goteras','Fotografiar daños y anotar materiales']],
+ [/el[eé]ctric|tablero/i,['Revisar tablero y rotular circuitos','Probar el diferencial','Revisar enchufes, interruptores y cables a la vista','Derivar fallas a un instalador autorizado']],
+ [/inventari/i,['Ordenar por sector','Listar herramientas, equipos y materiales','Fotografiar cada elemento','Anotar estado y lo que falta reponer']],
+ [/fotos|fotograf/i,['Fotografiar cada recinto desde dos ángulos','Fotografiar detalles y daños','Nombrar o describir cada foto','Subirlas al registro del área']],
+ [/plano.*(l[ií]neas|sectores|riego)/i,['Ubicar fuente de agua y cabezal','Recorrer y marcar matrices y laterales','Identificar válvulas y sectores','Tomar coordenadas GPS de cada punto','Dibujar el plano y validarlo en terreno']],
+ [/caudal|probar cada sector/i,['Encender un sector a la vez','Medir presión y caudal','Revisar emisores tapados o rotos','Registrar resultados por sector']],
+ [/fugas|cañer[ií]as/i,['Recorrer líneas con el sistema encendido','Revisar uniones, válvulas y puntos húmedos','Reparar o marcar las fugas','Volver a probar y fotografiar']],
+ [/ventilaci[oó]n|fuentes de calor/i,['Revisar rejillas y espacio libre','Retirar combustibles y objetos cercanos','Verificar distancia a llamas y enchufes','Fotografiar el estado final']],
+ [/mangueras|reguladores|vencimiento/i,['Revisar mangueras y abrazaderas','Revisar fecha del regulador','Buscar fugas con agua jabonosa','Programar el cambio de piezas vencidas']],
+ [/señal[eé]tica/i,['Definir qué señales faltan','Comprar o imprimir las señales','Instalarlas en un lugar visible','Fotografiar la instalación']],
+ [/tel[eé]fono|proveedor/i,['Pedir teléfono y horario de emergencia','Anotarlo en la ficha del área','Dejarlo visible junto a la instalación']],
+ [/georreferenciar|contar/i,['Definir sectores de conteo','Identificar cada especie','Tomar coordenada y foto de cada ejemplar','Registrar cantidades y estado sanitario']],
+ [/poda/i,['Identificar especies y época de poda','Marcar ramas secas o con riesgo','Preparar herramientas desinfectadas y protección','Podar y sellar cortes grandes','Retirar restos y fotografiar']],
+ [/incendio|despeje|desbroce|maleza/i,['Recorrer y marcar zonas con material seco','Cortar pasto y maleza','Despejar alrededor de construcciones y gas','Retirar o chipear los restos','Fotografiar antes y después']],
+ [/riego/i,['Recorrer cada sector','Marcar qué plantas reciben riego','Revisar goteros y aspersores','Anotar sectores sin riego y propuesta']],
+ [/limpi/i,['Retirar objetos y basura','Limpiar las superficies','Disponer los residuos','Fotografiar antes y después']],
+ [/pint|barniz|sellar/i,['Medir superficie y definir color','Lijar y limpiar','Aplicar base y dos manos','Revisar terminación y fotografiar']],
+ [/pasto|c[eé]sped/i,['Retirar piedras y objetos','Cortar y orillar','Revisar zonas secas o con plagas','Retirar restos']],
+ [/reparar|cambiar|reemplaz|instalar/i,['Medir y fotografiar el estado actual','Listar materiales y herramientas','Ejecutar el trabajo','Probar y fotografiar el resultado']],
+ [/levantar|medir|plano/i,['Medir en terreno','Tomar coordenadas y fotos','Dibujar el croquis','Verificar medidas y guardar']],
+ [/revisar|verificar|evaluar/i,['Inspeccionar en terreno','Fotografiar lo encontrado','Anotar fallas y prioridad','Definir la reparación y su fecha']]];
+const sugSub=t=>(PROP.find(([r])=>r.test(t||''))?.[1]||['Revisar el estado en terreno','Definir materiales, herramientas y fecha','Ejecutar el trabajo','Registrar con fotos y observaciones']).map(x=>({t:x,h:false}));
+let subAb=new Set();
+const subtareas=(A,i,x)=>{const k=A+'|'+i,cli=window.ACCESO?.rol=='cliente',prop=!Array.isArray(x.s),l=prop?(cli?[]:sugSub(x.t)):x.s;if(solo&&!l.length)return '';
+ const n=l.filter(y=>y.h).length,d=`data-p="${esc(A)}" data-i="${i}"`,id=(A+'-s'+i).replace(/[^\w-]/g,'-');
+ return `<div class="subs"><button type="button" class="subb" data-sa="ver" ${d} id="${id}" aria-expanded="${subAb.has(k)}">${subAb.has(k)?'▾':'▸'} Subtareas ${prop?`sugeridas (${l.length})`:`${n}/${l.length}`}</button>`+(!subAb.has(k)?'':`<div class="subl">${l.map((y,j)=>`<div class="sub"><input type="checkbox" id="${id}-c${j}" data-sc="${j}" ${d} ${y.h?'checked':''} ${solo?'disabled':''} aria-label="Hecha: ${esc(y.t)}">${solo?`<span class="${y.h?'ok':''}">${esc(y.t)}</span>`:`<textarea rows="1" id="${id}-t${j}" data-st="${j}" ${d} class="${y.h?'ok':''}" aria-label="Subtarea ${j+1}">${esc(y.t)}</textarea><button type="button" class="x" data-sa="quitar" data-j="${j}" ${d} aria-label="Eliminar ${esc(y.t)}">×</button>`}</div>`).join('')}${solo?(prop?'<p class="peq mut">Propuesta. Para cambiarla, pasa a modo editar.</p>':''):`<form class="nueva" data-sf="1" ${d}><input id="${id}-n" placeholder="Nueva subtarea" aria-label="Nueva subtarea" autocomplete="off"><button>Agregar</button></form>${prop?'<p class="peq mut">Propuesta: márcala, edítala, elimina o agrega.</p>':`<button type="button" class="subb" data-sa="prop" ${d}>Volver a la propuesta</button>`}`}</div>`)+'</div>'};
+/* guarda la propuesta como lista propia la primera vez que se toca */
+const tocaSub=(A,i,fn,ya)=>{const o=doc(A);if(!o)return;const l=copia(arr(o.tareas)),x=l[i];if(!x)return;if(!Array.isArray(x.s))x.s=sugSub(x.t);fn(x);o.tareas=l;marca(A,'tareas');if(!ya)pinta()};
+const fija=id=>{pinta();document.getElementById(id)?.focus({preventScroll:true});document.querySelectorAll('#vista .subs textarea').forEach(alto)};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-sa]');if(!b||b.tagName!='BUTTON')return;const {p:A,i,j,sa}=b.dataset,k=A+'|'+i;
+ if(sa=='ver'){subAb.has(k)?subAb.delete(k):subAb.add(k);return fija(b.id)}
+ if(solo)return;const antes=copia(arr(doc(A)?.tareas));
+ tocaSub(A,+i,x=>{if(sa=='quitar')x.s.splice(+j,1);else delete x.s},true);
+ if(sa=='prop'){const o=doc(A),l=copia(o.tareas);delete l[+i].s;o.tareas=l}
+ pinta();aviso(sa=='quitar'?'Subtarea eliminada':'Propuesta restaurada',()=>{const o=doc(A);if(o){o.tareas=antes;marca(A,'tareas');pinta()}})});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset?.sc==null||solo)return;const id=t.id;
+ tocaSub(t.dataset.p,+t.dataset.i,x=>{x.s[+t.dataset.sc].h=t.checked;x.h=x.s.every(y=>y.h)},true);fija(id)});
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset?.st==null||solo)return;tocaSub(t.dataset.p,+t.dataset.i,x=>{x.s[+t.dataset.st].t=t.value},true)});
+document.addEventListener('submit',e=>{const f=e.target;if(!f.dataset.sf)return;e.preventDefault();const c=f.querySelector('input'),v=c.value.trim();if(!v||solo)return;const id=c.id;
+ tocaSub(f.dataset.p,+f.dataset.i,x=>{x.s.push({t:v,h:false});x.h=false},true);fija(id)});
 const fotos=(p,l,pie)=>`<div class="fotos">${arr(l).map((f,i)=>okid(f.id)?`<div class="foto"><img src="/_blob/${f.id}" alt="${esc(f.pie||'Foto '+(i+1))}" loading="lazy">${pie?quitar(p,'fotos',i,'foto')+ed(p,`fotos.${i}.pie`,f.pie,'Descripción'):''}</div>`:'').join('')}</div>`;
 const subir=(p)=>assets&&!solo?`<label class="btn">Agregar fotos<input type="file" accept="image/*" multiple data-fotos="${esc(p)}"></label>`:'';
 
@@ -660,7 +719,7 @@ async function hacePDF(p,nivel){
  const cabe=h=>{if(y+h>785)pag(tit,'Continuación')};
  const sub=t=>{cabe(50);y+=8;tx(t.toUpperCase(),40,y+6,10.5,'T',O);y+=16};
  const ficha=l=>{l.forEach((f,i)=>{const v=parte(lleno(f.v)?f.v:f.v||'Por completar',310,10,'b'),k=parte(f.k.toUpperCase(),165,8.5,'b'),h=Math.max(v.length*13+16,k.length*11+16);cabe(h+3);if(i%2==0)caja(40,y,515,h);tx(k,52,y+17,8.5,'b',M);tx(v,230,y+18,10,lleno(f.v)?'b':'h',lleno(f.v)?N:M);y+=h+3})};
- const checks=l=>{l.forEach(t=>{const s=parte(t.t,480,10);cabe(s.length*13+9);d.setDrawColor(O);d.setLineWidth(1.1);if(t.h){d.setFillColor(O);d.roundedRect(40,y,12,12,2.5,2.5,'FD');d.setDrawColor('#fff');d.setLineWidth(1.6);d.line(43,y+6.2,45.3,y+8.8);d.line(45.3,y+8.8,49.3,y+3.6)}else d.roundedRect(40,y,12,12,2.5,2.5,'S');tx(s,62,y+9.5,10);y+=s.length*13+9})};
+ const checks=l=>{l.forEach(t=>{const s=parte(t.t,480,10);cabe(s.length*13+9);d.setDrawColor(O);d.setLineWidth(1.1);if(t.h){d.setFillColor(O);d.roundedRect(40,y,12,12,2.5,2.5,'FD');d.setDrawColor('#fff');d.setLineWidth(1.6);d.line(43,y+6.2,45.3,y+8.8);d.line(45.3,y+8.8,49.3,y+3.6)}else d.roundedRect(40,y,12,12,2.5,2.5,'S');tx(s,62,y+9.5,10);y+=s.length*13+9;for(const u of arr(t.s)){const r=parte((u.h?'[x] ':'[  ] ')+u.t,455,9);cabe(r.length*12+4);tx(r,72,y+8,9);y+=r.length*12+4}})};
  const imgs=async(l,vacio)=>{if(lite)return;const q=arr(l).filter(f=>okid(f.id));if(!q.length&&!vacio)return;const n=Math.max(q.length,vacio?2:0);for(let i=0;i<n;i+=2){const alt=q.length?178:130;cabe(alt+8);for(let j=0;j<2&&i+j<n;j++){const x=40+j*265,f=q[i+j];d.setDrawColor(L);d.setLineWidth(.9);d.roundedRect(x,y,250,q.length?160:122,8,8,'S');if(f){try{const m=await img('/_blob/'+f.id,'jpeg'),k=Math.min(242/m.w,152/m.h);d.addImage(m.d,'JPEG',x+(250-m.w*k)/2,y+(160-m.h*k)/2,m.w*k,m.h*k,f.id,'FAST')}catch(e){tx('Foto no disponible',x+125,y+80,9,'h',M,{align:'center'})}if(f.pie)tx(parte(f.pie,245,8)[0],x+2,y+171,8,'h',M)}else tx('Foto '+(i+j+1),x+125,y+64,8,'h',L,{align:'center'})}y+=alt}};
 
  d.setFillColor(N);d.rect(0,0,W,H,'F');d.setDrawColor('#6b3a18');d.setLineWidth(.5);(lite?[]:curvas(380,505,30,21).map(l=>red?l.filter((q,i)=>i%3==0||i==l.length-1):l)).forEach(l=>d.lines(l.slice(1).map((q,i)=>[q[0]-l[i][0],q[1]-l[i][1]]),l[0][0],l[0][1]));
