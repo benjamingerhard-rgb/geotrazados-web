@@ -213,6 +213,19 @@ details.pleg>summary::after{content:"▾";color:#e8731f}details.pleg[open]>summa
 details.pleg[open]{padding-bottom:12px}
 .vista-r{display:flex;justify-content:flex-end;margin-bottom:8px}
 .vista-r button{min-height:34px;padding:5px 12px;font-size:13px}
+html.est-cond .cards.c4>.card{display:flex;flex-direction:row;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:6px 4px}
+html.est-cond .cards.c4>.card svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;color:#c4540a}
+html.est-cond .cards.c4>.card:first-child svg{color:#1a1410}
+html.est-cond .cards.c4>.card .num{font-size:21px}
+html.est-cond .cv-fila{display:flex;gap:6px;align-items:flex-start}
+html.est-cond .cv,html.est-cond .cv-uno{flex:1;min-width:0}
+html.est-cond .cv>summary{display:flex;width:100%;min-height:42px;list-style:none;background:#e8731f;border-color:#e8731f;color:#1a1410}
+html.est-cond .cv>summary::-webkit-details-marker{display:none}
+html.est-cond .cv>summary::after{content:none}
+html.est-cond .cv>div{display:grid;gap:6px;margin-top:6px}
+html.est-cond .cv-fila [data-a=vista]{flex:none;width:44px;min-height:42px;padding:0;font-size:18px}
+html.est-cond main>section{margin-bottom:6px}
+details.pleg>summary{min-height:40px}
 </style>
 <style>
 /* Inicio: resumen compacto y carga de visitas */
@@ -624,6 +637,15 @@ const plegAbiertas=new Set();
 function pliega(){[...$('#vista').querySelectorAll(':scope>section')].forEach(s=>{const h=s.querySelector(':scope>.sec h2');if(!h||s.classList.contains('res')||s.querySelector('.cargar'))return;const t=h.textContent,c=[...s.querySelectorAll('input[data-tem]')];
  const dato=t.startsWith('Próximas')?s.querySelector('.paso b')?.textContent||'Sin programar':t.startsWith('Temporada')?s.querySelector('h3')?.textContent:t.startsWith('Tareas')?(c.length?c.filter(x=>x.checked).length+' de '+c.length+' hechas':''):t.startsWith('Avance')?plz(s.querySelectorAll('a.card').length,'parcela','parcelas'):s.querySelector('.paso b')?.textContent||'Sin visitas';
  const d=document.createElement('details');d.className='pleg';d.open=plegAbiertas.has(t);h.parentNode.remove();d.append(...s.childNodes);d.insertAdjacentHTML('afterbegin',`<summary><h2>${esc(t)}</h2><span>${esc(dato||'')}</span></summary>`);d.addEventListener('toggle',()=>d.open?plegAbiertas.add(t):plegAbiertas.delete(t));s.append(d)})}
+/* Condensado: indicadores solo con ícono y número, y «Cargar visita» en un único botón */
+const ICONOS=['<path d="M4 7l6-3 10 4-3 11-12-2z"/>','<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M9 15l2 2 4-4"/>','<path d="M5 19C5 9 11 5 20 5c0 10-6 14-14 13M5 20c2-5 5-8 9-10"/>','<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/>'];
+function compacta(){
+ $('#vista').querySelectorAll('.res .cards.c4>.card').forEach((a,i)=>{const n=a.querySelector('.num').textContent,t=n+' '+a.querySelector('b').textContent.toLowerCase();a.setAttribute('aria-label',t);a.title=t;a.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true">${ICONOS[i]||''}</svg><span class="num">${esc(n)}</span>`});
+ const caja=$('#vista .cargar');if(!caja)return;
+ const ps=[...caja.querySelectorAll('.card')].map(c=>[c.querySelector('button').dataset.p,c.querySelector('b').textContent]),sec=caja.closest('section'),bv=$('#vista .vista-r');
+ sec.innerHTML=`<div class="cv-fila">${ps.length==1?`<button type="button" class="pri cv-uno" data-a="visita" data-p="${esc(ps[0][0])}">＋ Cargar visita</button>`:`<details class="cv"><summary class="btn">＋ Cargar visita</summary><div>${ps.map(([id,n])=>`<button type="button" data-a="visita" data-p="${esc(id)}">${esc(n)}</button>`).join('')}</div></details>`}</div>`;
+ if(bv){const b=bv.querySelector('button');b.textContent='⊞';b.title='Vista amplia';b.setAttribute('aria-label','Vista amplia');sec.firstChild.append(b);bv.remove()}
+}
 function pintaInicio(av){const ps=parcelas(),ids=new Set(ps.map(q=>q[0])),v=Object.values(D.visitas).filter(x=>ids.has(x.p)),h0=hoy(),pl=plantas(),npl=Object.keys(D.planos).length,ok=Object.keys(D).every(k=>listo[k]),nom=p=>esc(D.portafolios[p]?.nombre||'');
  $('#cab').innerHTML='<div class="sello" role="img" aria-label="Logo de GEOTRAZADOS"></div><div><h1>GEOTRAZADOS</h1><p>Del terreno a la solución</p></div>';
  if(!ok){$('#vista').innerHTML=av+'<p class="mut">Cargando resumen…</p>';return}
@@ -641,7 +663,7 @@ function pintaInicio(av){const ps=parcelas(),ids=new Set(ps.map(q=>q[0])),v=Obje
  `<section>${sec('Avance de portafolios')}${ps.length?`<div class="cards">${ps.map(([id,o])=>{const t=pend(id);return `<a class="card" href="#${id}-ficha"><h3>${esc(o.nombre)}</h3><p class="peq mut" style="margin-bottom:10px">${esc(o.sector)}</p>${barra(avance(id))}<p class="peq" style="margin-top:10px"><b>${plz(t,'tarea pendiente','tareas pendientes')}</b></p></a>`}).join('')}</div>`:'<p class="mut">Aún no hay portafolios. Crea el primero en Portafolios.</p>'}</section>`+
  `<section>${sec('Últimas visitas')}${ult.length?ult.map(x=>`<a class="paso" href="#${esc(x.p)}-visitas"><div><b>${fdate(esc(x.fecha))}</b> · ${nom(x.p)}<p class="peq mut">${esc(x.titulo||'Sin título')}${x.resp?' · '+esc(x.resp):''}</p></div></a>`).join(''):'<p class="mut">Todavía no hay visitas registradas.</p>'}</section>`;
  const c=vistaEfectiva()=='cond';if(c)pliega();
- $('#vista').insertAdjacentHTML('afterbegin',`<div class="vista-r"><button type="button" data-a="vista" aria-pressed="${c}">${c?'⊞ Vista amplia':'⊟ Vista condensada'}</button></div>`)}
+ $('#vista').insertAdjacentHTML('afterbegin',`<div class="vista-r"><button type="button" data-a="vista" aria-pressed="${c}">${c?'⊞ Vista amplia':'⊟ Vista condensada'}</button></div>`);if(c)compacta()}
 document.addEventListener('click',e=>{if(!e.target.closest('[data-a="vista"]'))return;try{localStorage.geoVista=vistaEfectiva()=='cond'?'amplia':'cond'}catch(x){}aplicaEstilo();pinta()});
 function inicioViejo(av){const ps=parcelas(),v=Object.values(D.visitas).filter(x=>ps.some(q=>q[0]==x.p)),u=v.map(x=>x.fecha).filter(Boolean).sort().at(-1),x=v.map(q=>q.prox).filter(q=>q&&q>=hoy()).sort()[0],pl=plantas(),n=Object.keys(D.planos).length,ok=Object.keys(D).every(k=>listo[k]);
  $('#cab').innerHTML='<div class="sello" role="img" aria-label="Logo de GEOTRAZADOS"></div><div><h1>GEOTRAZADOS</h1><p>Del terreno a la solución</p></div>';
