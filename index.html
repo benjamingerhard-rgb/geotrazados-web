@@ -275,6 +275,13 @@ section.res .card p{font-size:11px;line-height:1.25;margin-top:2px}
 .cargar{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:10px}
 html body .cargar>.card{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px}
 .cargar a{color:inherit;text-decoration:none;min-width:0}.cargar a b,.cargar a span{display:block}.cargar button{flex:none}
+/* opciones de la parcela con icono */
+html body nav a.ptab{display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 9px;font-size:11.5px;line-height:1.2}
+.ptab svg,.gsub svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.gsub{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:18px}
+.gsub a{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px;border-radius:16px;border:1px solid var(--lin);background:var(--caja);color:inherit;text-decoration:none;font-size:12px;font-weight:bold}
+.gsub a[aria-current]{background:var(--nar);border-color:var(--nar);color:#1a1410}
+.gh .gic svg{width:22px;height:22px;fill:currentColor;display:block;margin-bottom:6px}
 </style>
 <div id="tools" popover aria-label="Tools"><a href="#pointer">Pointer</a><a href="#plano">Plano</a><a href="#admin" hidden>Administrador</a><a href="tejas.html">Inspección</a></div>
 <nav hidden aria-label="Secciones"><div class="w nv"><div id="tabs"></div><button type="button" id="tema"></button></div></nav>
@@ -379,6 +386,19 @@ const adjuntar=(i,t,c='')=>assets?`<label class="btn" ${c}>${t}<input type="file
 
 /* Vistas */
 const TABS={ficha:'Ficha general',gestion:'Gestión',areas:'Áreas',plantas:'Plantas',planos:'Planos',visitas:'Visitas',calendario:'Calendario',pasos:'Siguientes pasos'};
+/* iconos de las opciones de la parcela */
+const PTAB={ficha:['Ficha','<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/>'],
+gestion:['Gestión','<path d="M10 6h10M10 12h10M10 18h10M3.5 6l1.3 1.3L7.3 4.8M3.5 12l1.3 1.3 2.5-2.5M3.5 18l1.3 1.3 2.5-2.5"/>'],
+plantas:['Plantas','<path d="M5 19C5 9 11 5 20 5c0 10-6 14-14 13M4 21c2-5 5-8 9-10"/>'],
+calendario:['Calendario','<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>'],
+pasos:['Pasos','<path d="M5 21V4M5 5h12l-2.5 4L17 13H5"/>'],
+tareas:['Tareas','<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12.5l3 3 5-6"/>'],
+visitas:['Visitas','<path d="M12 21s-7-5.8-7-11.2a7 7 0 0 1 14 0C19 15.2 12 21 12 21z"/><path d="M9 9.8l2.2 2.2 3.8-4"/>'],
+areas:['Áreas','<path d="M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z"/>'],
+planos:['Planos','<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/>']};
+const EN_GESTION=['gestion','visitas','areas','planos'];
+const pico=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${PTAB[k][1]}</svg><span>${PTAB[k][0]}</span>`;
+const subGestion=(p,tab)=>EN_GESTION.includes(tab)?`<div class="gsub" role="navigation" aria-label="Gestión">${EN_GESTION.map(k=>`<a href="#${p}-${k}" ${k==tab?'aria-current="page"':''}>${pico(k=='gestion'?'tareas':k)}</a>`).join('')}</div>`:'';
 function ruta(){const h=location.hash.slice(1),m=h.match(/^([a-z0-9]+)(?:-([a-z]+))?$/);return m&&D.portafolios[m[1]]?[m[1],TABS[m[2]]?m[2]:'ficha']:[null]}
 function pinta(){
  const [p,tab]=ruta(),h0=location.hash,mp=h0.match(/^#planta-([a-z0-9]+)$/),guia=!!mp,pla=h0=='#plano',par=h0=='#parcelas',cli=h0=='#clientes',adm=h0=='#admin',lug=/^#(pointer|plantas|herbario|lugares|lugar-[a-z0-9]+)$/.test(h0),_c=document.body.classList.toggle('en-parcela',!!p),ini=!p&&!guia&&!pla&&!par&&!cli&&!adm&&!lug;aplicaEstilo();solo=window.ACCESO?.rol=='cliente'||(!!p&&ver)||!!window.PERFIL?.soloLectura(p,tab);if(window.ACCESO?.rol=='cliente')ver=true;if(solo)edit=false;$('nav').hidden=false;document.body.classList.toggle('inicio',ini);$('#plan').hidden=!pla;$('#vista').hidden=pla;
@@ -400,7 +420,7 @@ function pinta(){
   return}
  const o=D.portafolios[p],P='portafolios/'+p;document.title=(o.nombre||'Portafolio')+' · GEOTRAZADOS';
  $('#cab').innerHTML=`<h1>${esc(o.nombre)}</h1><p>${esc(o.sector)}</p>${barra(avance(p))}<div class="fila acc" style="--n:${1+(ver?0:1)+(downloads?1:0)}"><div class="pl-seg modo" role="radiogroup" aria-label="Modo"><label><input type="radio" name="modo" value="ver" ${ver?'checked':''}><span>Vista</span></label><label><input type="radio" name="modo" value="ed" ${ver?'':'checked'}><span>Edición</span></label></div>${ver?'':'<button class="pri" data-a="visita">Registrar visita</button>'}<button data-a="pdf" ${downloads?'':'hidden'}>Descargar PDF</button><a class="btn" style="background:var(--ink);border-color:var(--ink);color:var(--bg);text-decoration:none" href="#parcelas"><span aria-hidden="true">←</span>Todos los portafolios</a></div>`;
- $('#tabs').innerHTML=Object.entries(TABS).map(([k,n])=>`<a href="#${p}-${k}" ${k==tab?'aria-current="page"':''}>${n}</a>`).join('');
+ $('#tabs').innerHTML=['ficha','gestion','plantas','calendario','pasos'].map(k=>`<a class="ptab" href="#${p}-${k}" title="${TABS[k]}" ${k==tab||(k=='gestion'&&EN_GESTION.includes(tab))?'aria-current="page"':''}>${pico(k)}</a>`).join('');
  const bEd=solo?'':`<button data-a="editar" aria-pressed="${edit}">${edit?'Terminar edición':'Editar estructura'}</button>`;
  const sec=(t,b='')=>`<div class="sec"><h2>${t}</h2>${b}</div>`;let h='';
  if(tab=='ficha'){
@@ -419,7 +439,7 @@ function pinta(){
  if(tab=='calendario'){const m=new Date().getMonth(),q=m==11||m<2?0:m<5?1:m<8?2:3;h=`<section>${sec('Calendario anual de administración')}<div class="cards">${arr(o.calendario).map((c,i)=>`<div class="card ${i==q?'ahora':''}"><h3>${esc(c.e)}</h3>${i==q?'<p class="peq"><b>Temporada actual</b></p>':''}${ed(P,`calendario.${i}.d`,c.d,'Labores de la temporada',c.e)}</div>`).join('')}</div></section>`}
  if(tab=='pasos')h=`<section>${sec('Siguientes pasos',bEd)}${valorPasos(o.pasos)?`<div class="card" style="margin-bottom:14px"><span class="num">${clp(valorPasos(o.pasos))}</span><b>Valor referencial del servicio</b><p class="peq mut">Suma de las tareas solicitadas, cada una contada una vez. Se confirma después de la primera visita.</p></div>`:''}${arr(o.pasos).map((s,i)=>edit?`<div class="paso"><div class="ed">${ed(P,`pasos.${i}.t`,s.t,'Paso')}${ed(P,`pasos.${i}.d`,s.d,'Detalle')}</div>${quitar(P,'pasos',i,s.t)}</div>`:`<div class="paso p ${s.h?'hecho':''}"><label><input type="checkbox" id="paso-${i}" data-p="${P}" data-r="pasos.${i}.h" ${s.h?'checked':''} ${solo?'disabled':''}><div><h3>${esc(s.t)}</h3><p class="peq mut">${esc(s.d)}</p></div></label>${s.h||arr(s.arch).length?`<div class="adj">${arr(s.arch).map((f,j)=>`<div class="arch">${/^image/.test(f.c)&&okid(f.id)?`<img src="/_blob/${f.id}" alt="" loading="lazy">`:''}<button data-a="bajar" data-i="${i}" data-j="${j}" aria-label="Descargar ${esc(f.n)}">${esc(f.n)}</button><small>${peso(f.b)}</small>${solo?'':`<button class="x" data-a="quitarch" data-i="${i}" data-j="${j}" aria-label="Quitar ${esc(f.n)}">×</button>`}</div>`).join('')}${s.h&&!solo?adjuntar(i,'Adjuntar archivo'):''}</div>`:''}</div>`).join('')}${solo?'':'<button data-a="maspaso">Agregar paso</button>'}</section>`;
  if(tab=='ficha'&&dueno)h=secCliente(p)+h;
- $('#vista').innerHTML=av+h;$('#tabs [aria-current]')?.scrollIntoView({block:'nearest',inline:'nearest'});document.querySelectorAll('#vista textarea').forEach(alto);
+ $('#vista').innerHTML=av+subGestion(p,tab)+h;$('#tabs [aria-current]')?.scrollIntoView({block:'nearest',inline:'nearest'});document.querySelectorAll('#vista textarea').forEach(alto);
 }
 function lista(v){const f=filtro.toLowerCase().trim();if(f)v=v.filter(x=>[fdate(x.fecha),...arr(x.areas),x.titulo,x.detalle,x.resp].join(' ').toLowerCase().includes(f));
  return v.length?v.map(x=>`<article class="visita"><div><div class="f">${esc(fdate(x.fecha))}</div><div class="peq mut">${esc([x.ini,x.fin].filter(Boolean).join(' a '))}${x.ini||x.fin?' hrs':''}</div></div><div><h3>${esc(x.titulo)}</h3><div class="chips">${arr(x.areas).map(a=>`<span class="chip">${esc(a)}</span>`).join('')}</div>${x.detalle?`<p>${esc(x.detalle)}</p>`:''}<p class="peq mut">Responsable: ${esc(x.resp||'por definir')}${x.n?` · ${esc(x.n)} trabajador${x.n==1?'':'es'}`:''}<br>Próxima visita: ${esc(fdate(x.prox)||'por definir')}</p>${arr(x.fotos).length?fotos('visitas/'+x.id,x.fotos):''}${vids(x.videos)}<button data-a="informe" data-id="${esc(x.id)}" style="margin-top:12px">Informe PDF</button> ${dueno?`<button data-n="cotnueva" data-p="${esc(x.p)}" data-v="${esc(x.id)}" style="margin-top:12px">Presupuesto</button> `:''}${btnAviso(x)}${solo?'':`<div class="fila" style="margin-top:12px"><button data-a="visita" data-id="${esc(x.id)}">Editar</button><button data-a="borrav" data-id="${esc(x.id)}">Eliminar</button></div>`}</div></article>`).join(''):`<p class="mut">${f?'Ninguna visita coincide con la búsqueda.':'Todavía no hay visitas. Registra la primera al terminar la jornada.'}</p>`}
@@ -847,7 +867,7 @@ window.NEGO={muestra:(b,el)=>muestraPDF(b,el),D,esc,hoy,arr,areasDe,visitasDe,pa
  async ponPrecios(items){if(D.ajustes.precios){D.ajustes.precios.items=items;marca('ajustes/precios','items')}else await crea('ajustes/precios',{items}).catch(()=>{delete D.ajustes.precios;aviso('No se pudo guardar el precio.')});pinta()},wsp:(t,p)=>dlgWsp(t,p),estado:()=>({PRIV,privOk,db,gm,downloads,listo:['portafolios','areas','visitas'].every(k=>listo[k])})};
 
 /* Puente para gestion.js */
-window.GEST={D,marca,crea,esc,hoy,arr,areasDe,visitasDe,aviso,pinta,downloads:()=>downloads,listo:()=>!!listo.gestion,editar:()=>{ver=false;pinta()}};
+window.GEST={ic,D,marca,crea,esc,hoy,arr,areasDe,visitasDe,aviso,pinta,downloads:()=>downloads,listo:()=>!!listo.gestion,editar:()=>{ver=false;pinta()}};
 /* Puente para plano.js */
 const GEO=window.GEO={listo,fsrc:o=>fsrc(o),dueno:()=>dueno||!!window.PERFIL?.puede('plantas'),D,crea,aviso,opP,esc,hoy,arr,okid,pinta,assets:()=>assets,downloads:()=>downloads,
  jspdf:async()=>{if(!window.jspdf)await carga('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');return window.jspdf.jsPDF},listo:()=>!!listo.planos};

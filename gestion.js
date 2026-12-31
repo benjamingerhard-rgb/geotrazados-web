@@ -98,7 +98,7 @@ G.vista=(p,solo)=>{
  const H=herramientas(p),k=H[sel[p]]?sel[p]:'piscina',h=H[k];actual={p,k};
  const cuenta=x=>{const c={mal:0,pronto:0};for(const t of x.tareas){const e=estadoT(p,x.k,t).c;if(e in c)c[e]++}return c};
  let v=0,pr=0;for(const x of Object.values(H)){const c=cuenta(x);v+=c.mal;pr+=c.pronto}
- const menu=Object.values(H).map(x=>{const c=cuenta(x);return `<button data-g="abrir" data-k="${esc(x.k)}" aria-pressed="${x.k==k}">${esc(x.n)}<small>${x.k=='informe'?'Resumen para el cliente':x.k=='gastos'?'Con autorización previa':c.mal?`<span class="al">${c.mal} vencida${c.mal>1?'s':''}</span>`:c.pronto?c.pronto+' por vencer':x.tareas.length+(x.tareas.length==1?' tarea':' tareas')}</small></button>`}).join('');
+ const menu=Object.values(H).map(x=>{const c=cuenta(x);return `<button data-g="abrir" data-k="${esc(x.k)}" aria-pressed="${x.k==k}"><span class="gic">${G.ic(x.i)}</span>${esc(x.n)}<small>${x.k=='informe'?'Resumen para el cliente':x.k=='gastos'?'Con autorización previa':c.mal?`<span class="al">${c.mal} vencida${c.mal>1?'s':''}</span>`:c.pronto?c.pronto+' por vencer':x.tareas.length+(x.tareas.length==1?' tarea':' tareas')}</small></button>`}).join('');
  let cuerpo='';
  if(k=='informe')cuerpo=`<section><div class="sec"><h2>Informe mensual</h2><input type="month" id="g-mes" value="${mes}" aria-label="Mes del informe" style="width:auto"></div><pre class="gi" id="g-inf">${esc(informe(p))}</pre><div class="fila"><button class="pri" data-g="copiar">Copiar texto</button><button data-g="bajar" ${G.downloads()?'':'hidden'}>Descargar</button></div></section>`;
  else{
