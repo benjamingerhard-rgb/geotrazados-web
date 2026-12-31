@@ -238,6 +238,15 @@ html.est-cond .cv-fila .cv-uno{font-size:inherit;width:auto}
 .cv-fila svg.jardin{width:48px;height:48px;fill:initial;stroke:none}
 html.est-cond .cv>summary,html.est-cond .cv-fila .cv-uno{min-height:54px;padding-block:2px}
 html.est-cond .cv-fila{align-items:flex-start}
+/* Los tres botones del inicio miden lo mismo */
+html body .ico-v,html.est-cond body .cv-fila :is(.ico-v,.pv-ini,[data-a=vista]){box-sizing:border-box;flex:none;width:48px;height:48px;min-height:0;padding:0;margin:0;border-radius:14px}
+html body .vista-r .pv-ini{width:48px;height:48px;border-radius:14px}
+.vista-r .pv-ini img,html.est-cond .cv-fila .pv-ini img{width:48px;height:48px}
+html body .ico-v svg.jardin,html body .cv-fila .ico-v svg.jardin{width:44px;height:44px}
+html.est-cond .cv-fila{position:relative;justify-content:center;gap:12px}
+html.est-cond .cv{flex:none}
+html.est-cond .cv>summary.ico-v{display:flex;align-items:center;justify-content:center}
+html.est-cond .cv>div{position:absolute;left:0;right:0;top:54px;z-index:6;margin:0;padding:8px;background:var(--caja);border:1px solid var(--lin);border-radius:16px;box-shadow:0 16px 34px -12px #0006}
 </style>
 <style>
 /* Inicio: resumen compacto y carga de visitas */
@@ -657,7 +666,7 @@ function compacta(){
  $('#vista').querySelectorAll('.res .cards.c4>.card').forEach((a,i)=>{const n=a.querySelector('.num').textContent,t=n+' '+a.querySelector('b').textContent.toLowerCase();a.setAttribute('aria-label',t);a.title=t;a.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true">${ICONOS[i]||''}</svg><span class="num">${esc(n)}</span>`});
  const caja=$('#vista .cargar');if(!caja)return;
  const ps=[...caja.querySelectorAll('.card')].map(c=>[c.querySelector('button').dataset.p,c.querySelector('b').textContent]),sec=caja.closest('section'),bv=$('#vista .vista-r');
- sec.innerHTML=`<div class="cv-fila">${ps.length==1?`<button type="button" class="pri cv-uno" data-a="visita" data-p="${esc(ps[0][0])}" aria-label="Cargar visita" title="Cargar visita">${ICONO_VISITA}</button>`:`<details class="cv"><summary class="btn" aria-label="Cargar visita" title="Cargar visita">${ICONO_VISITA}</summary><div>${ps.map(([id,n])=>`<button type="button" data-a="visita" data-p="${esc(id)}">${esc(n)}</button>`).join('')}</div></details>`}</div>`;
+ sec.innerHTML=`<div class="cv-fila">${ps.length==1?`<button type="button" class="pri cv-uno ico-v" data-a="visita" data-p="${esc(ps[0][0])}" aria-label="Cargar visita" title="Cargar visita">${ICONO_VISITA}</button>`:`<details class="cv"><summary class="btn ico-v" aria-label="Cargar visita" title="Cargar visita">${ICONO_VISITA}</summary><div>${ps.map(([id,n])=>`<button type="button" data-a="visita" data-p="${esc(id)}">${esc(n)}</button>`).join('')}</div></details>`}</div>`;
  if(bv){const b=bv.querySelector('button');b.textContent='⊞';b.title='Vista amplia';b.setAttribute('aria-label','Vista amplia');const pv=bv.querySelector('.pv-ini');if(pv){sec.firstChild.append(pv)}sec.firstChild.append(b);bv.remove()}
 }
 function pintaInicio(av){const ps=parcelas(),ids=new Set(ps.map(q=>q[0])),v=Object.values(D.visitas).filter(x=>ids.has(x.p)),h0=hoy(),pl=plantas(),npl=Object.keys(D.planos).length,ok=Object.keys(D).every(k=>listo[k]),nom=p=>esc(D.portafolios[p]?.nombre||'');
@@ -670,7 +679,7 @@ function pintaInicio(av){const ps=parcelas(),ids=new Set(ps.map(q=>q[0])),v=Obje
  const kpi=(href,n,t,s)=>`<a class="card" href="${href}"><span class="num">${n}</span><b>${t}</b>${s?`<p class="peq mut">${s}</p>`:''}</a>`;
  const sec=t=>`<div class="sec"><h2>${t}</h2></div>`;
  $('#vista').innerHTML=av+`<section class="res">${sec('Resumen')}<div class="cards c4">${kpi('#parcelas',ps.length,ps.length==1?'Parcela activa':'Parcelas activas')}${kpi('#parcelas',mes,mes==1?'Visita este mes':'Visitas este mes',plz(v.length,'en total','en total'))}${kpi('#pointer',pl.length,pl.length==1?'Planta':'Plantas',`${pl.filter(conUbic).length} con ubicación`+(sinId?` · ${sinId} por identificar`:''))}${kpi('#plano',npl,npl==1?'Plano guardado':'Planos guardados')}</div></section>`+
- (solo||!ps.length?'':`<section>${sec('Cargar visita')}<div class="cargar">${ps.map(([id,o])=>`<div class="card"><a href="#${esc(id)}-visitas"><b>${esc(o.nombre)}</b><span class="peq mut">${esc(o.sector||'')}</span></a><button class="pri" data-a="visita" data-p="${esc(id)}">Cargar visita</button></div>`).join('')}</div></section>`)+
+ (solo||!ps.length?'':`<section>${sec('Cargar visita')}<div class="cargar">${ps.map(([id,o])=>`<div class="card"><a href="#${esc(id)}-visitas"><b>${esc(o.nombre)}</b><span class="peq mut">${esc(o.sector||'')}</span></a><button class="pri ico-v" data-a="visita" data-p="${esc(id)}" aria-label="Cargar visita en ${esc(o.nombre)}" title="Cargar visita">${ICONO_VISITA}</button></div>`).join('')}</div></section>`)+
  `<section>${sec('Próximas visitas')}${prox.length?prox.map(x=>`<a class="paso" href="#${esc(x.p)}-visitas"><div><b>${fdate(esc(x.prox))}</b> · ${nom(x.p)}<p class="peq mut">Programada en la visita: ${esc(x.titulo||'sin título')}</p></div></a>`).join(''):'<p class="mut">No hay visitas programadas.</p>'}</section>`+
  `<section>${sec('Temporada actual')}<div class="card ahora tem"><h3 style="margin-bottom:8px">${esc(tem)}</h3>${gs.length?gs.map(([d,n])=>`<p>${gs.length>1?`<b>${esc(n.join(', '))}:</b> `:''}${esc(d)}</p>`).join(''):`<p>${esc(PLANT.calendario[q].d)}</p>`}</div></section>`+
  `<section>${sec('Tareas de la temporada')}${ps.length?`<div class="cards">${ps.map(([id,o])=>{const l=itemsTem(arr(o.calendario)[q]?.d),hz=hechasTem(o);if(!l.length)return '';const n=l.filter(t=>hz.includes(t)).length;return `<div class="card"><h3>${esc(o.nombre)}</h3><p class="peq mut" style="margin:4px 0 6px">${n} de ${l.length} hechas</p>${l.map((t,i)=>`<div class="tarea"><label><input type="checkbox" id="tem-${esc(id)}-${i}" data-tem="${esc(id)}" value="${esc(t)}" ${hz.includes(t)?'checked':''}><span class="${hz.includes(t)?'ok':''}">${esc(t)}</span></label></div>`).join('')}<p class="peq" style="margin-top:8px"><a href="#${esc(id)}-calendario">Editar labores en el calendario</a></p></div>`}).join('')}</div>`:'<p class="mut">Aún no hay portafolios. Crea el primero en Portafolios.</p>'}</section>`+
