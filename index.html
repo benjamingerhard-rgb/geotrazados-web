@@ -247,6 +247,11 @@ html.est-cond .cv-fila{position:relative;justify-content:center;gap:12px}
 html.est-cond .cv{flex:none}
 html.est-cond .cv>summary.ico-v{display:flex;align-items:center;justify-content:center}
 html.est-cond .cv>div{position:absolute;left:0;right:0;top:54px;z-index:6;margin:0;padding:8px;background:var(--caja);border:1px solid var(--lin);border-radius:16px;box-shadow:0 16px 34px -12px #0006}
+/* Botón de Pointer en el inicio */
+html body .pt-ini{display:block;flex:none;width:48px;height:48px;border-radius:14px;overflow:hidden;line-height:0}
+.pt-ini svg{width:48px;height:48px}
+html body .vista-r .pv-ini{margin:0}
+.vista-r [data-a=vista]{margin-left:auto}
 </style>
 <style>
 /* Inicio: resumen compacto y carga de visitas */
@@ -667,7 +672,7 @@ function compacta(){
  const caja=$('#vista .cargar');if(!caja)return;
  const ps=[...caja.querySelectorAll('.card')].map(c=>[c.querySelector('button').dataset.p,c.querySelector('b').textContent]),sec=caja.closest('section'),bv=$('#vista .vista-r');
  sec.innerHTML=`<div class="cv-fila">${ps.length==1?`<button type="button" class="pri cv-uno ico-v" data-a="visita" data-p="${esc(ps[0][0])}" aria-label="Cargar visita" title="Cargar visita">${ICONO_VISITA}</button>`:`<details class="cv"><summary class="btn ico-v" aria-label="Cargar visita" title="Cargar visita">${ICONO_VISITA}</summary><div>${ps.map(([id,n])=>`<button type="button" data-a="visita" data-p="${esc(id)}">${esc(n)}</button>`).join('')}</div></details>`}</div>`;
- if(bv){const b=bv.querySelector('button');b.textContent='⊞';b.title='Vista amplia';b.setAttribute('aria-label','Vista amplia');const pv=bv.querySelector('.pv-ini');if(pv){sec.firstChild.append(pv)}sec.firstChild.append(b);bv.remove()}
+ if(bv){const b=bv.querySelector('button');b.textContent='⊞';b.title='Vista amplia';b.setAttribute('aria-label','Vista amplia');const pt=bv.querySelector('.pt-ini');if(pt)sec.firstChild.append(pt);const pv=bv.querySelector('.pv-ini');if(pv){sec.firstChild.append(pv)}sec.firstChild.append(b);bv.remove()}
 }
 function pintaInicio(av){const ps=parcelas(),ids=new Set(ps.map(q=>q[0])),v=Object.values(D.visitas).filter(x=>ids.has(x.p)),h0=hoy(),pl=plantas(),npl=Object.keys(D.planos).length,ok=Object.keys(D).every(k=>listo[k]),nom=p=>esc(D.portafolios[p]?.nombre||'');
  $('#cab').innerHTML='<div class="sello" role="img" aria-label="Logo de GEOTRAZADOS"></div><div><h1>GEOTRAZADOS</h1><p>Del terreno a la solución</p></div>';
@@ -687,7 +692,8 @@ function pintaInicio(av){const ps=parcelas(),ids=new Set(ps.map(q=>q[0])),v=Obje
  `<section>${sec('Últimas visitas')}${ult.length?ult.map(x=>`<a class="paso" href="#${esc(x.p)}-visitas"><div><b>${fdate(esc(x.fecha))}</b> · ${nom(x.p)}<p class="peq mut">${esc(x.titulo||'Sin título')}${x.resp?' · '+esc(x.resp):''}</p></div></a>`).join(''):'<p class="mut">Todavía no hay visitas registradas.</p>'}</section>`;
  const c=vistaEfectiva()=='cond';if(c)pliega();
  $('#vista').insertAdjacentHTML('afterbegin',`<div class="vista-r"><button type="button" data-a="vista" aria-pressed="${c}">${c?'⊞ Vista amplia':'⊟ Vista condensada'}</button></div>`);
- if(dueno)$('#vista .vista-r').insertAdjacentHTML('afterbegin','<a class="btn pv-ini" title="Panel de mi vida" aria-label="Panel de mi vida" href="https://claude.ai/artifact/HDTfTS3Tc3NgqB3EqiizSY" target="_blank" rel="noopener"><img src="panel.png" alt="" width="42" height="42"></a>');if(c)compacta()}
+ if(dueno)$('#vista .vista-r').insertAdjacentHTML('afterbegin','<a class="btn pv-ini" title="Panel de mi vida" aria-label="Panel de mi vida" href="https://claude.ai/artifact/HDTfTS3Tc3NgqB3EqiizSY" target="_blank" rel="noopener"><img src="panel.png" alt="" width="42" height="42"></a>');
+ $('#vista .vista-r').insertAdjacentHTML('afterbegin','<a class="pt-ini" href="#pointer" title="Pointer" aria-label="Pointer"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="#15100c"/><g fill="none" stroke="#6f8f4e" stroke-width="1.7" stroke-linecap="round"><path d="M22 49c3-3 17-3 20 0s-4 6-10 6-13-3-10-6z"/><path d="M13 48c-6 6 5 13 19 13s25-7 19-13"/></g><path fill="#e8731f" d="M32 4C21.500 4 14 11.500 14 21.500c0 11 12 20 18 30 6-10 18-19 18-30C50 11.500 42.500 4 32 4z"/><circle cx="32" cy="22" r="10.500" fill="#f7f2eb"/><circle cx="32" cy="22" r="5.500" fill="none" stroke="#15100c" stroke-width="2"/><path stroke="#15100c" stroke-width="2" stroke-linecap="round" d="M32 13v6M32 25v6M23 22h6M35 22h6"/><circle cx="32" cy="22" r="1.800" fill="#c4540a"/></svg></a>');if(c)compacta()}
 document.addEventListener('click',e=>{if(!e.target.closest('[data-a="vista"]'))return;try{localStorage.geoVista=vistaEfectiva()=='cond'?'amplia':'cond'}catch(x){}aplicaEstilo();pinta()});
 function inicioViejo(av){const ps=parcelas(),v=Object.values(D.visitas).filter(x=>ps.some(q=>q[0]==x.p)),u=v.map(x=>x.fecha).filter(Boolean).sort().at(-1),x=v.map(q=>q.prox).filter(q=>q&&q>=hoy()).sort()[0],pl=plantas(),n=Object.keys(D.planos).length,ok=Object.keys(D).every(k=>listo[k]);
  $('#cab').innerHTML='<div class="sello" role="img" aria-label="Logo de GEOTRAZADOS"></div><div><h1>GEOTRAZADOS</h1><p>Del terreno a la solución</p></div>';
