@@ -185,6 +185,32 @@ html.est-mod.entra main>section{animation:est-sube .5s cubic-bezier(.2,.7,.2,1) 
  html.est-mod body:not(.en-parcela) main{padding-top:24px}
  html.est-mod body:not(.en-parcela) #aviso{bottom:96px}
 }
+/* Estilo "Condensado" (clases est-mod + est-cond) */
+html.est-cond body header .w{padding-block:10px 36px}
+html.est-cond .sello{width:60px;box-shadow:0 0 0 3px #ffffff14}
+html.est-cond header h1{font-size:clamp(22px,6vw,34px);margin-top:0}
+html.est-cond header h1+p{font-size:13px}
+html.est-cond body main{padding-top:12px}
+html.est-cond main>section{margin-block:0 10px;padding-block:0}
+html.est-cond h2{font-size:17px}
+html.est-cond .sec{margin-bottom:6px}html.est-cond .sec h2::after{display:none}
+html.est-cond .res>.sec{display:none}
+html.est-cond .cards.c4{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+html.est-cond .cards.c4>.card{min-height:0;padding:8px 6px;text-align:center;border-radius:14px}
+html.est-cond .cards.c4>.card::after,html.est-cond .cards.c4 .peq{display:none}
+html.est-cond .cards.c4 .num{display:block;font-size:24px;line-height:1.1}
+html.est-cond .cards.c4 b{display:block;font-size:10.5px;line-height:1.2}
+html.est-cond .cargar{gap:6px}
+html.est-cond .cargar .card{padding:6px 8px 6px 12px;margin:0;border-radius:14px}
+html.est-cond .cargar .card .peq{display:none}
+html.est-cond .cargar button{min-height:36px;padding:6px 12px;font-size:13px}
+details.pleg{background:var(--caja);border:1px solid var(--lin);border-radius:14px;padding:0 12px}
+details.pleg>summary{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;list-style:none}
+details.pleg>summary::-webkit-details-marker{display:none}
+details.pleg>summary h2{margin:0;font-size:15px}
+details.pleg>summary span{margin-left:auto;font-size:12.5px;text-align:right;opacity:.7}
+details.pleg>summary::after{content:"▾";color:#e8731f}details.pleg[open]>summary::after{content:"▴"}
+details.pleg[open]{padding-bottom:12px}
 </style>
 <style>
 /* Inicio: resumen compacto y carga de visitas */
@@ -591,6 +617,11 @@ const itemsTem=d=>String(d||'').split(/(?<=[.;])\s+|\n+/).map(s=>s.trim().replac
 const hechasTem=o=>o.temporada?.k==temK()?arr(o.temporada.h):[];
 document.addEventListener('change',e=>{const t=e.target,id=t.dataset?.tem,o=id&&D.portafolios[id];if(!o)return;let h=hechasTem(o).filter(x=>x!=t.value);if(t.checked)h.push(t.value);o.temporada={k:temK(),h};marca('portafolios/'+id,'temporada');const f=t.id;pinta();document.getElementById(f)?.focus({preventScroll:true})});
 const plz=(n,a,b)=>`${n} ${n==1?a:b}`;
+/* Inicio condensado: las secciones largas quedan plegadas, con un dato a la vista */
+const plegAbiertas=new Set();
+function pliega(){[...$('#vista').querySelectorAll(':scope>section')].forEach(s=>{const h=s.querySelector(':scope>.sec h2');if(!h||s.classList.contains('res')||s.querySelector('.cargar'))return;const t=h.textContent,c=[...s.querySelectorAll('input[data-tem]')];
+ const dato=t.startsWith('Próximas')?s.querySelector('.paso b')?.textContent||'Sin programar':t.startsWith('Temporada')?s.querySelector('h3')?.textContent:t.startsWith('Tareas')?(c.length?c.filter(x=>x.checked).length+' de '+c.length+' hechas':''):t.startsWith('Avance')?plz(s.querySelectorAll('a.card').length,'parcela','parcelas'):s.querySelector('.paso b')?.textContent||'Sin visitas';
+ const d=document.createElement('details');d.className='pleg';d.open=plegAbiertas.has(t);h.parentNode.remove();d.append(...s.childNodes);d.insertAdjacentHTML('afterbegin',`<summary><h2>${esc(t)}</h2><span>${esc(dato||'')}</span></summary>`);d.addEventListener('toggle',()=>d.open?plegAbiertas.add(t):plegAbiertas.delete(t));s.append(d)})}
 function pintaInicio(av){const ps=parcelas(),ids=new Set(ps.map(q=>q[0])),v=Object.values(D.visitas).filter(x=>ids.has(x.p)),h0=hoy(),pl=plantas(),npl=Object.keys(D.planos).length,ok=Object.keys(D).every(k=>listo[k]),nom=p=>esc(D.portafolios[p]?.nombre||'');
  $('#cab').innerHTML='<div class="sello" role="img" aria-label="Logo de GEOTRAZADOS"></div><div><h1>GEOTRAZADOS</h1><p>Del terreno a la solución</p></div>';
  if(!ok){$('#vista').innerHTML=av+'<p class="mut">Cargando resumen…</p>';return}
@@ -606,7 +637,8 @@ function pintaInicio(av){const ps=parcelas(),ids=new Set(ps.map(q=>q[0])),v=Obje
  `<section>${sec('Temporada actual')}<div class="card ahora tem"><h3 style="margin-bottom:8px">${esc(tem)}</h3>${gs.length?gs.map(([d,n])=>`<p>${gs.length>1?`<b>${esc(n.join(', '))}:</b> `:''}${esc(d)}</p>`).join(''):`<p>${esc(PLANT.calendario[q].d)}</p>`}</div></section>`+
  `<section>${sec('Tareas de la temporada')}${ps.length?`<div class="cards">${ps.map(([id,o])=>{const l=itemsTem(arr(o.calendario)[q]?.d),hz=hechasTem(o);if(!l.length)return '';const n=l.filter(t=>hz.includes(t)).length;return `<div class="card"><h3>${esc(o.nombre)}</h3><p class="peq mut" style="margin:4px 0 6px">${n} de ${l.length} hechas</p>${l.map((t,i)=>`<div class="tarea"><label><input type="checkbox" id="tem-${esc(id)}-${i}" data-tem="${esc(id)}" value="${esc(t)}" ${hz.includes(t)?'checked':''}><span class="${hz.includes(t)?'ok':''}">${esc(t)}</span></label></div>`).join('')}<p class="peq" style="margin-top:8px"><a href="#${esc(id)}-calendario">Editar labores en el calendario</a></p></div>`}).join('')}</div>`:'<p class="mut">Aún no hay portafolios. Crea el primero en Portafolios.</p>'}</section>`+
  `<section>${sec('Avance de portafolios')}${ps.length?`<div class="cards">${ps.map(([id,o])=>{const t=pend(id);return `<a class="card" href="#${id}-ficha"><h3>${esc(o.nombre)}</h3><p class="peq mut" style="margin-bottom:10px">${esc(o.sector)}</p>${barra(avance(id))}<p class="peq" style="margin-top:10px"><b>${plz(t,'tarea pendiente','tareas pendientes')}</b></p></a>`}).join('')}</div>`:'<p class="mut">Aún no hay portafolios. Crea el primero en Portafolios.</p>'}</section>`+
- `<section>${sec('Últimas visitas')}${ult.length?ult.map(x=>`<a class="paso" href="#${esc(x.p)}-visitas"><div><b>${fdate(esc(x.fecha))}</b> · ${nom(x.p)}<p class="peq mut">${esc(x.titulo||'Sin título')}${x.resp?' · '+esc(x.resp):''}</p></div></a>`).join(''):'<p class="mut">Todavía no hay visitas registradas.</p>'}</section>`}
+ `<section>${sec('Últimas visitas')}${ult.length?ult.map(x=>`<a class="paso" href="#${esc(x.p)}-visitas"><div><b>${fdate(esc(x.fecha))}</b> · ${nom(x.p)}<p class="peq mut">${esc(x.titulo||'Sin título')}${x.resp?' · '+esc(x.resp):''}</p></div></a>`).join(''):'<p class="mut">Todavía no hay visitas registradas.</p>'}</section>`;
+ if(estiloActual()=='cond')pliega()}
 function inicioViejo(av){const ps=parcelas(),v=Object.values(D.visitas).filter(x=>ps.some(q=>q[0]==x.p)),u=v.map(x=>x.fecha).filter(Boolean).sort().at(-1),x=v.map(q=>q.prox).filter(q=>q&&q>=hoy()).sort()[0],pl=plantas(),n=Object.keys(D.planos).length,ok=Object.keys(D).every(k=>listo[k]);
  $('#cab').innerHTML='<div class="sello" role="img" aria-label="Logo de GEOTRAZADOS"></div><div><h1>GEOTRAZADOS</h1><p>Del terreno a la solución</p></div>';
  const T=[['parcelas','home','Portafolios de parcelas','Ficha, áreas, visitas, calendario y PDF de cada parcela.',plz(ps.length,'parcela','parcelas')+(u?` · última visita ${fdate(u)}`:'')+(x?` · próxima ${fdate(x)}`:'')],['plantas','seedling','Herbario de campo','Identifica plantas por foto, ubícalas y asígnalas a una parcela.',plz(pl.length,'planta','plantas')+` · ${pl.filter(conUbic).length} con ubicación`],['plano','map-marker-alt','Plano georreferenciado','Foto aérea en lámina A4 con grilla, coordenadas y zoom.',plz(n,'plano guardado','planos guardados')]];
@@ -670,9 +702,9 @@ $('#tools').addEventListener('click',e=>{if(e.target.closest('a'))$('#tools').hi
 addEventListener('scroll',()=>{if($('#tools').matches(':popover-open'))$('#tools').hidePopover()},{passive:true});
 /* Estilo visual: documento ajustes/estilo, se cambia en Administrador */
 let dueno=false;
-const ESTILOS=[['mod','Moderno','Cabecera envolvente, menú flotante (abajo en el teléfono), tarjetas con profundidad y animaciones suaves.','linear-gradient(135deg,#15100c 45%,#e8731f)','#f6f2ee','#ffffff'],['clasico','Clásico','Cabecera clara, fondo blanco y bloques color arena. El diseño original.','#f4e9db','#ffffff','#f4e9db'],['opt','Optimizado','Cabecera oscura compacta, menú en píldoras, tarjetas con borde y más contraste.','#1a1410','#faf7f3','#ffffff']];
+const ESTILOS=[['cond','Condensado','Todo más compacto: el inicio cabe casi en una pantalla y las secciones largas se abren al tocarlas.','#15100c','#f6f2ee','#ffffff'],['mod','Moderno','Cabecera envolvente, menú flotante (abajo en el teléfono), tarjetas con profundidad y animaciones suaves.','linear-gradient(135deg,#15100c 45%,#e8731f)','#f6f2ee','#ffffff'],['clasico','Clásico','Cabecera clara, fondo blanco y bloques color arena. El diseño original.','#f4e9db','#ffffff','#f4e9db'],['opt','Optimizado','Cabecera oscura compacta, menú en píldoras, tarjetas con borde y más contraste.','#1a1410','#faf7f3','#ffffff']];
 const estiloActual=()=>D.ajustes.estilo?.v||(listo.ajustes?'clasico':(()=>{try{return localStorage.geoEstilo||'clasico'}catch(e){return 'clasico'}})());
-function aplicaEstilo(){const v=estiloActual();document.documentElement.classList.toggle('est-opt',v=='opt');document.documentElement.classList.toggle('est-mod',v=='mod');try{localStorage.geoEstilo=v}catch(e){}}
+function aplicaEstilo(){const v=estiloActual();document.documentElement.classList.toggle('est-opt',v=='opt');document.documentElement.classList.toggle('est-mod',v=='mod'||v=='cond');document.documentElement.classList.toggle('est-cond',v=='cond');try{localStorage.geoEstilo=v}catch(e){}}
 function pintaAdmin(av){document.title='Administrador · GEOTRAZADOS';$('#cab').innerHTML='<h1>Administrador</h1><p>Negocio y apariencia</p>';
  if(!dueno){$('#vista').innerHTML=av+'<p class="mut">Este apartado es solo para el administrador.</p>';return}
  $('#cab').insertAdjacentHTML('beforeend','<p style="margin-top:14px"><a class="btn" href="https://claude.ai/artifact/HDTfTS3Tc3NgqB3EqiizSY" target="_blank" rel="noopener" style="text-decoration:none;background:var(--nar);border-color:var(--nar);color:var(--neg)">Panel de mi vida ↗</a></p>');
