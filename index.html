@@ -282,6 +282,41 @@ html body nav a.ptab{display:flex;flex-direction:column;align-items:center;gap:3
 .gsub a{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px;border-radius:16px;border:1px solid var(--lin);background:var(--caja);color:inherit;text-decoration:none;font-size:12px;font-weight:bold}
 .gsub a[aria-current]{background:var(--nar);border-color:var(--nar);color:#1a1410}
 .gh .gic svg{width:22px;height:22px;fill:currentColor;display:block;margin-bottom:6px}
+/* parcela compacta en teléfono */
+@media(max-width:640px){
+ html body.en-parcela nav{padding-inline:6px}
+ html body.en-parcela nav .nv{width:100%;gap:2px;padding:4px}
+ html body.en-parcela #tabs{flex:1;gap:0;overflow:visible}
+ html body.en-parcela nav a.ptab{flex:1 1 auto;min-width:0;margin:0;padding:5px 2px;font-size:10px;gap:2px}
+ html body.en-parcela #tema{flex:none;width:32px;min-width:32px;height:32px;min-height:0;padding:0}
+ .ptab svg,.gsub svg{width:18px;height:18px}
+ .gsub{gap:6px;margin-bottom:10px}
+ .gsub a{gap:2px;padding:6px 2px;border-radius:12px;font-size:11px}
+ html[lang] body.en-parcela header{padding-bottom:0}
+ html[lang] body.en-parcela header .w{padding-block:8px 38px}
+ html[lang] body.en-parcela .cabina{min-height:0;margin-bottom:6px}
+ html[lang] body.en-parcela .marca img{width:28px;height:28px}
+ html[lang] body.en-parcela .cabina+div{padding:0;margin:0}
+ html[lang] body.en-parcela header h1{font-size:24px;margin:0}
+ html[lang] body.en-parcela header h1+p{font-size:13px;margin:0}
+ html[lang] body.en-parcela header .peq{margin:3px 0 0;font-size:11.5px}
+ html[lang] body.en-parcela header .barra{height:6px;margin-block:3px 0}
+ html[lang] body.en-parcela header .fila.acc{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+ html[lang] body.en-parcela header .fila.acc>*{flex:1 1 auto;width:auto;margin:0;min-height:34px;padding:5px 9px;font-size:12px}
+ html[lang] body.en-parcela header .fila.acc .modo{padding:0;gap:4px}
+ html[lang] body.en-parcela header .fila.acc .modo span{min-height:34px;padding:5px 9px;font-size:12px}
+ html[lang] body.en-parcela main{padding-top:8px}
+ html[lang] body.en-parcela main>section{margin:0 0 8px;padding:0}
+ html[lang] body.en-parcela .gsub+section .sec{margin-bottom:4px;min-height:0;gap:6px}
+ html[lang] body.en-parcela .gsub+section .sec h2{font-size:16px;margin:0}
+ html[lang] body.en-parcela .gsub+section .sec h2::after{display:none}
+ html[lang] body.en-parcela .gsub+section .sec button{min-height:32px;padding:4px 10px;font-size:12px}
+ html[lang] body.en-parcela .gsub+section>p{margin-bottom:6px;font-size:13px}
+ html[lang] body .gh{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:12px}
+ html[lang] body .gh button{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:1px;padding:6px 3px;min-height:0;border-radius:12px;font-size:12px;line-height:1.2;overflow-wrap:anywhere}
+ html[lang] body .gh .gic svg{width:18px;height:18px;margin:0 0 2px}
+ html[lang] body .gh small{font-size:10px;line-height:1.2}
+}
 </style>
 <div id="tools" popover aria-label="Tools"><a href="#pointer">Pointer</a><a href="#plano">Plano</a><a href="#admin" hidden>Administrador</a><a href="tejas.html">Inspección</a></div>
 <nav hidden aria-label="Secciones"><div class="w nv"><div id="tabs"></div><button type="button" id="tema"></button></div></nav>
